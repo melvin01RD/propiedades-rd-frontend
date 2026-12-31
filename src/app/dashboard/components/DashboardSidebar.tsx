@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Icon from "@/components/ui/Icon";
 import { logout } from "@/services/auth";
 import type { UserResponse } from "@/lib/api";
 
@@ -46,6 +47,12 @@ const NAV_ITEMS = [
     ),
   },
   {
+    href: "/alertas",
+    label: "Mis alertas",
+    exact: false,
+    icon: <Icon name="bell" />,
+  },
+  {
     href: "/perfil",
     label: "Mi perfil",
     exact: false,
@@ -61,7 +68,8 @@ const BOTTOM_NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: NAV_ITEMS[0].icon },
   { href: "/dashboard/propiedades", label: "Propiedades", icon: NAV_ITEMS[1].icon },
   { href: "/propiedades/nueva", label: "Nueva", icon: NAV_ITEMS[2].icon },
-  { href: "/perfil", label: "Perfil", icon: NAV_ITEMS[3].icon },
+  { href: "/alertas", label: "Alertas", icon: NAV_ITEMS[3].icon },
+  { href: "/perfil", label: "Perfil", icon: NAV_ITEMS[4].icon },
 ] as const;
 
 // ─── role label helper ────────────────────────────────────────────────────────

@@ -38,6 +38,10 @@ en FastAPI con autenticación JWT propia.
 POST   /auth/register
 POST   /auth/login
 POST   /auth/refresh
+POST   /auth/forgot-password
+POST   /auth/reset-password
+POST   /auth/verify-email
+POST   /auth/resend-verification
 GET    /properties
 GET    /properties/map            (mismos filtros; puntos del mapa)
 GET    /properties/{id}
@@ -48,6 +52,11 @@ GET    /properties/search?city=&min_price=&max_price=&bedrooms=&type=&operation=
 GET    /favorites
 POST   /favorites/{property_id}
 DELETE /favorites/{property_id}
+GET    /alerts
+POST   /alerts
+PUT    /alerts/{id}
+DELETE /alerts/{id}
+POST   /alerts/unsubscribe
 ```
 
 ---

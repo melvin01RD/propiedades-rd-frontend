@@ -1,4 +1,5 @@
 import type { UserResponse } from "@/lib/api";
+import VerifyEmailNotice from "@/components/account/VerifyEmailNotice";
 import DashboardSidebar from "@/app/dashboard/components/DashboardSidebar";
 
 interface DashboardShellProps {
@@ -32,6 +33,7 @@ export default function DashboardShell({
           {action}
         </header>
         <main className="flex-1 px-4 sm:px-6 py-6 space-y-6 pb-24 lg:pb-6">
+          {user && !user.email_verified && <VerifyEmailNotice email={user.email} />}
           {children}
         </main>
       </div>
