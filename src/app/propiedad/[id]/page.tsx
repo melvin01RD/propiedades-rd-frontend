@@ -95,6 +95,12 @@ export default async function PropertyDetailPage({
   if (bathrooms !== null) facts.push({ icon: "bath", value: bathrooms, label: plural(bathrooms, "baño", "baños") });
   if (area_m2 !== null) facts.push({ icon: "area", value: formatArea(area_m2), label: "" });
   if (parking_spots) facts.push({ icon: "car", value: parking_spots, label: plural(parking_spots, "parqueo", "parqueos") });
+  if (property.floors) facts.push({ icon: "stairs", value: property.floors, label: plural(property.floors, "nivel", "niveles") });
+  if (property.furnished !== null) facts.push({ icon: "sofa", value: property.furnished ? "Amueblado" : "Sin amueblar", label: "" });
+  if (property.maintenance_included) facts.push({ icon: "wallet", value: "Incluido", label: "el mantenimiento" });
+  if (property.maintenance_fee) {
+    facts.push({ icon: "wallet", value: `${formatPrice(property.maintenance_fee, property.maintenance_currency)}/mes`, label: "de mantenimiento" });
+  }
   if (year_built !== null) facts.push({ icon: "calendar", value: year_built, label: "año de construcción" });
 
   return (
@@ -150,6 +156,11 @@ export default async function PropertyDetailPage({
               <span className="inline-block text-xs font-medium bg-primary/10 text-primary px-2.5 py-1 rounded-full mb-3">
                 {typeLabel}
               </span>
+              {property.is_direct && (
+                <span className="inline-block ml-2 text-xs font-medium bg-green-50 text-green-800 px-2.5 py-1 rounded-full mb-3">
+                  Trato directo con el propietario
+                </span>
+              )}
               {/* Title */}
               <h1 className="font-serif text-3xl sm:text-4xl text-brand-950 leading-tight mb-3 break-words">
                 {property.title}

@@ -42,6 +42,9 @@ export function describeSearch(filters: AlertFilters, { province, sector, amenit
     filters.bedrooms_min && `${filters.bedrooms_min}+ hab.`,
     filters.bathrooms_min && `${filters.bathrooms_min}+ baños`,
     range(area(filters.area_min), area(filters.area_max)),
+    filters.furnished && "amueblado",
+    filters.maintenance_included && "mantenimiento incluido",
+    filters.direct && "trato directo",
     ...amenities,
   ];
   return parts.filter(Boolean).join(", ");
