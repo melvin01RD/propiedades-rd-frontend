@@ -160,6 +160,15 @@ export default function FiltersPanel({ filters, provinces, initialSectors, ameni
               </option>
               {sectors.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
+            {filters.bbox && !provinceId && (
+              <p className="flex items-center justify-between gap-2 px-3 py-2 text-sm text-text-primary bg-brand-50 rounded-lg">
+                <input type="hidden" name="bbox" value={filters.bbox} />
+                Zona elegida en el mapa
+                <button type="button" onClick={() => startSearch(() => router.push(searchHref(filters, { bbox: undefined })))} className="font-medium text-primary hover:text-primary-dark">
+                  Quitar
+                </button>
+              </p>
+            )}
           </div>
         </Section>
 

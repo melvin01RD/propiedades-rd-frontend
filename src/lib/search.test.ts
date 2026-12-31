@@ -51,3 +51,14 @@ it.each([
 ])("pageNumbers(%i, %i)", (current, total, expected) => {
   expect(pageNumbers(current, total)).toEqual(expected);
 });
+
+describe("zona del mapa", () => {
+  it("se conserva en la URL y cede ante la provincia", () => {
+    const bbox = "-70.0500,18.4000,-69.7500,18.6000";
+    expect(parseFilters({ bbox }).bbox).toBe(bbox);
+    expect(countFilters(parseFilters({ bbox }))).toBe(1);
+    expect(new URL(searchHref({ bbox }), "http://x").searchParams.get("bbox")).toBe(bbox);
+    expect(parseFilters({ bbox, province_id: "1" }).bbox).toBeUndefined();
+    expect(parseFilters({ bbox: "x" }).bbox).toBeUndefined();
+  });
+});

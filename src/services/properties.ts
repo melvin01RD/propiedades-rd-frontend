@@ -13,29 +13,33 @@ import type {
   PropertyCreate,
   PropertyUpdate,
   PropertyFilters,
+  PropertyMapResponse,
   PropertyDetailResponse,
   PropertyStatus,
 } from "@/lib/api";
 
+function toQuery(filters: PropertyFilters = {}): string {
+  const { amenity_slugs, ...rest } = filters;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(rest)) {
+    if (value !== undefined && value !== null) params.set(key, String(value));
+  }
+  amenity_slugs?.forEach((slug) => params.append("amenity_slugs", slug));
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
 export async function getProperties(
   filters?: PropertyFilters
 ): Promise<ApiResponse<PropertyPageResponse>> {
-  const params = new URLSearchParams();
+  return apiFetch<PropertyPageResponse>(`/properties${toQuery(filters)}`);
+}
 
-  if (filters) {
-    const { amenity_slugs, ...rest } = filters;
-    for (const [key, value] of Object.entries(rest)) {
-      if (value !== undefined && value !== null) {
-        params.set(key, String(value));
-      }
-    }
-    if (amenity_slugs?.length) {
-      amenity_slugs.forEach((slug) => params.append("amenity_slugs", slug));
-    }
-  }
-
-  const query = params.toString();
-  return apiFetch<PropertyPageResponse>(`/properties${query ? `?${query}` : ""}`);
+/** Puntos del mapa con los mismos filtros; la API ignora página y orden */
+export async function getPropertyMap(
+  filters?: PropertyFilters
+): Promise<ApiResponse<PropertyMapResponse>> {
+  return apiFetch<PropertyMapResponse>(`/properties/map${toQuery(filters)}`);
 }
 
 /** cache(): la página y sus metadatos comparten una sola petición */

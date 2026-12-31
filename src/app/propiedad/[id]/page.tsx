@@ -7,6 +7,7 @@ import PropertyGallery from "@/components/property/PropertyGallery";
 import PropertyCard from "@/components/property/PropertyCard";
 import FavoriteButton from "@/components/FavoriteButton";
 import ContactCard from "@/components/property/ContactCard";
+import PropertyLocation from "@/components/map/PropertyLocation";
 import { cloudinaryUrl } from "@/lib/cloudinary";
 import { formatArea, formatPrice, plural } from "@/lib/format";
 import Icon from "@/components/ui/Icon";
@@ -247,6 +248,9 @@ export default async function PropertyDetailPage({
                 {property.address && <p className="font-medium">{property.address}</p>}
                 <p>{locationParts.join(", ")}</p>
               </div>
+              {property.latitude !== null && property.longitude !== null && (
+                <PropertyLocation latitude={property.latitude} longitude={property.longitude} />
+              )}
             </section>
           </div>
 

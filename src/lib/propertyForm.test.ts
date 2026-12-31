@@ -29,6 +29,15 @@ describe("parsePropertyForm", () => {
     });
   });
 
+  it("el pin es opcional y va completo o no va", () => {
+    const pin = parsePropertyForm(form({ ...VALID, latitude: "18.4895", longitude: "-69.856" })).data;
+    expect(pin).toMatchObject({ latitude: 18.4895, longitude: -69.856 });
+    const incomplete: Record<string, string>[] = [{}, { latitude: "", longitude: "" }, { latitude: "18.48" }];
+    for (const values of incomplete) {
+      expect(parsePropertyForm(form({ ...VALID, ...values })).data).toMatchObject({ latitude: null, longitude: null });
+    }
+  });
+
   it("acepta 0 habitaciones (estudio)", () => {
     expect(parsePropertyForm(form({ ...VALID, bedrooms: "0" })).data?.bedrooms).toBe(0);
   });

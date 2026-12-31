@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import LocationField from "@/components/map/LocationField";
+import type { MapPosition } from "@/lib/map";
 import { getSectorsAction, savePropertyAction } from "@/actions/properties";
 import { useFormAction } from "@/hooks/useFormAction";
 import FormError from "@/components/auth/FormError";
@@ -78,7 +80,12 @@ export default function PropertyForm({
   const { state, pending, formProps } = useFormAction(savePropertyAction, {});
   const [sectors, setSectors] = useState(initialSectors);
   const [sectorId, setSectorId] = useState(String(property?.sector?.id ?? ""));
-  const [hasProvince, setHasProvince] = useState(property !== undefined);
+  const [provinceId, setProvinceId] = useState(property?.province.id ?? 0);
+  const [position, setPosition] = useState<MapPosition | null>(
+    property?.latitude != null && property.longitude != null
+      ? { latitude: property.latitude, longitude: property.longitude }
+      : null
+  );
   const [loadingSectors, startLoading] = useTransition();
   const latestProvince = useRef(property?.province.id ?? 0);
   const formRef = useRef<HTMLFormElement>(null);
@@ -95,7 +102,8 @@ export default function PropertyForm({
 
   function handleProvince(id: number) {
     latestProvince.current = id;
-    setHasProvince(id > 0);
+    setProvinceId(id);
+    setPosition(null); // el pin era de la provincia anterior
     setSectorId("");
     setSectors([]);
     if (!id) return;
@@ -169,7 +177,7 @@ export default function PropertyForm({
           <FormField id="sector_id" label="Sector">
             <select {...control("sector_id")} value={sectorId} onChange={(e) => setSectorId(e.target.value)} disabled={sectors.length === 0}>
               <option value="">
-                {!hasProvince
+                {!provinceId
                   ? "Elige la provincia primero"
                   : loadingSectors
                     ? "Cargando sectores…"
@@ -188,6 +196,14 @@ export default function PropertyForm({
           <FormField id="address" label="Dirección" error={errors.address} hint="Se muestra en el anuncio.">
             <input {...control("address")} maxLength={255} defaultValue={property?.address ?? ""} />
           </FormField>
+          <LocationField
+            zone={{
+              province: provinces.find((p) => p.id === provinceId),
+              sector: sectors.find((s) => String(s.id) === sectorId)?.name,
+            }}
+            value={position}
+            onChange={setPosition}
+          />
         </div>
       </Section>
 

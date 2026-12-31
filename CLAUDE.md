@@ -39,6 +39,7 @@ POST   /auth/register
 POST   /auth/login
 POST   /auth/refresh
 GET    /properties
+GET    /properties/map            (mismos filtros; puntos del mapa)
 GET    /properties/{id}
 POST   /properties
 PUT    /properties/{id}

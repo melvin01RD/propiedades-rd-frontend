@@ -3,6 +3,7 @@
  * compartir, guardar y recorrer con el botón Atrás.
  */
 import { OPERATION_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/labels";
+import { parseBbox } from "@/lib/map";
 import type { Currency, OperationType, PropertyFilters, PropertyType } from "@/lib/api";
 
 export type RawSearchParams = Record<string, string | string[] | undefined>;
@@ -36,6 +37,7 @@ export function parseFilters(params: RawSearchParams): PropertyFilters {
   const sort = first(params.order_by);
   const provinceId = number(params.province_id, 100_000);
   const slugs = params.amenity_slugs;
+  const bbox = first(params.bbox);
 
   return {
     q: first(params.q).slice(0, 100) || undefined,
@@ -47,6 +49,8 @@ export function parseFilters(params: RawSearchParams): PropertyFilters {
     province_id: provinceId,
     // Un sector sin su provincia no se podría mostrar en el formulario
     sector_id: provinceId ? number(params.sector_id, 1_000_000) : undefined,
+    // La provincia elegida manda sobre la zona del mapa
+    bbox: !provinceId && parseBbox(bbox) ? bbox : undefined,
     bedrooms_min: number(params.bedrooms_min, 50),
     bathrooms_min: number(params.bathrooms_min, 50),
     area_min: number(params.area_min, 1e8, false),
