@@ -44,7 +44,7 @@ export default async function HomePage() {
           </p>
 
           {/* Search bar */}
-          <div className="mt-8 flex flex-col sm:flex-row items-stretch gap-3 max-w-2xl mx-auto">
+          <form action="/propiedades" role="search" className="mt-8 flex flex-col sm:flex-row items-stretch gap-3 max-w-2xl mx-auto">
             <div className="relative flex-1">
               <svg
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary pointer-events-none"
@@ -62,18 +62,21 @@ export default async function HomePage() {
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
               <input
-                type="text"
-                placeholder="Ciudad, sector o referencia..."
-                className="w-full h-full pl-10 pr-4 py-3.5 text-sm border border-brand-100 rounded-xl focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white shadow-sm"
+                type="search"
+                name="q"
+                maxLength={100}
+                aria-label="Buscar propiedades"
+                placeholder="Ej. apartamento en Naco"
+                className="w-full h-full pl-10 pr-4 py-3.5 text-base sm:text-sm border border-brand-100 rounded-xl focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary bg-white shadow-sm"
               />
             </div>
-            <Link
-              href="/propiedades"
+            <button
+              type="submit"
               className="px-8 py-3.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary-dark transition-colors text-center shadow-sm shrink-0"
             >
               Buscar
-            </Link>
-          </div>
+            </button>
+          </form>
 
           {/* Quick tags */}
           <div className="mt-4 flex flex-wrap justify-center gap-2">

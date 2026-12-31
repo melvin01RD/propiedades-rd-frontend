@@ -105,7 +105,7 @@ export default function PropertyCard({
                 <rect x="3" y="3" width="18" height="18" rx="2" />
                 <path d="M3 9h18M9 21V9" />
               </svg>
-              {area_m2} m²
+              {Number(area_m2).toLocaleString("es-DO")} m²
             </span>
           )}
         </div>
