@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { MyPropertyListItem, PropertyStatus } from "@/lib/api";
+import { formatPrice } from "@/lib/format";
 import { PROPERTY_TYPE_LABELS, STATUS_LABELS } from "@/lib/labels";
 import { togglePropertyStatusAction } from "../actions";
 
@@ -14,11 +15,6 @@ const STATUS_CLASS: Record<PropertyStatus, string> = {
   sold: "bg-gray-400 text-white",
   rented: "bg-gray-400 text-white",
 };
-
-function formatPrice(price: string, currency: "DOP" | "USD"): string {
-  const formatted = new Intl.NumberFormat("es-DO").format(parseFloat(price));
-  return `${currency === "DOP" ? "RD$" : "USD"} ${formatted}`;
-}
 
 function formatDate(dateStr: string): string {
   return new Intl.DateTimeFormat("es-DO", {
@@ -126,7 +122,7 @@ export default function PropertyTable({ items }: PropertyTableProps) {
 
                   {/* Precio */}
                   <td className="py-3.5 px-4 font-medium text-text-primary whitespace-nowrap">
-                    {formatPrice(property.price, property.currency)}
+                    {formatPrice(property.price, property.currency, property.operation_type)}
                   </td>
 
                   {/* Estado */}
@@ -152,6 +148,12 @@ export default function PropertyTable({ items }: PropertyTableProps) {
                         className="px-3 py-1.5 text-xs font-medium border border-brand-100 text-text-secondary rounded-lg hover:border-primary hover:text-primary transition-colors"
                       >
                         Editar
+                      </Link>
+                      <Link
+                        href={`/propiedad/${property.id}/fotos`}
+                        className="px-3 py-1.5 text-xs font-medium border border-brand-100 text-text-secondary rounded-lg hover:border-primary hover:text-primary transition-colors"
+                      >
+                        Fotos
                       </Link>
 
                       {/* Pausar / Activar / Publicar — form + server action */}

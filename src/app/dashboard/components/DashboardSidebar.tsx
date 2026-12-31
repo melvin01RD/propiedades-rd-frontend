@@ -217,7 +217,7 @@ export default function DashboardSidebar({ user }: DashboardSidebarProps) {
   return (
     <>
       {/* ── Desktop sidebar ── */}
-      <aside className="hidden lg:flex w-60 shrink-0 flex-col bg-white border-r border-brand-100 overflow-y-auto">
+      <aside className="hidden lg:flex sticky top-16 h-[calc(100vh-4rem)] w-60 shrink-0 flex-col bg-white border-r border-brand-100 overflow-y-auto">
         <SidebarContent user={user} pathname={pathname} />
       </aside>
 

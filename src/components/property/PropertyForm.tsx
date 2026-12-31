@@ -39,33 +39,32 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function Buttons({ published, pending }: { published: boolean; pending: boolean }) {
+const PRIMARY_BUTTON =
+  "px-6 py-3 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary-dark transition-colors disabled:opacity-60 disabled:cursor-wait";
+const SECONDARY_BUTTON =
+  "px-6 py-3 bg-white border border-primary text-primary text-sm font-semibold rounded-xl hover:bg-brand-50 transition-colors disabled:opacity-60 disabled:cursor-wait";
+
+interface ButtonsProps {
+  mode: "new" | "unpublished" | "published";
+  pending: boolean;
+}
+
+function Buttons({ mode, pending }: ButtonsProps) {
+  const primary = {
+    new: { intent: "photos", label: "Continuar con las fotos" },
+    unpublished: { intent: "publish", label: "Publicar" },
+    published: { intent: "save", label: "Guardar cambios" },
+  }[mode];
   return (
     <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-      <button
-        type="submit"
-        name="intent"
-        value="save"
-        disabled={pending}
-        className={
-          published
-            ? "px-6 py-3 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary-dark transition-colors disabled:opacity-60 disabled:cursor-wait"
-            : "px-6 py-3 bg-white border border-primary text-primary text-sm font-semibold rounded-xl hover:bg-brand-50 transition-colors disabled:opacity-60 disabled:cursor-wait"
-        }
-      >
-        {pending && published ? "Guardando…" : published ? "Guardar cambios" : "Guardar sin publicar"}
-      </button>
-      {!published && (
-        <button
-          type="submit"
-          name="intent"
-          value="publish"
-          disabled={pending}
-          className="px-6 py-3 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary-dark transition-colors disabled:opacity-60 disabled:cursor-wait"
-        >
-          {pending ? "Guardando…" : "Publicar"}
+      {mode !== "published" && (
+        <button type="submit" name="intent" value="save" disabled={pending} className={SECONDARY_BUTTON}>
+          Guardar sin publicar
         </button>
       )}
+      <button type="submit" name="intent" value={primary.intent} disabled={pending} className={PRIMARY_BUTTON}>
+        {pending ? "Guardando…" : primary.label}
+      </button>
     </div>
   );
 }
@@ -116,7 +115,7 @@ export default function PropertyForm({
   });
 
   const selected = new Set(property?.amenities.map((a) => a.id));
-  const published = property !== undefined && property.status !== "draft" && property.status !== "inactive";
+  const hidden = property?.status === "draft" || property?.status === "inactive";
 
   return (
     <form ref={formRef} {...formProps} className="max-w-3xl flex flex-col gap-6">
@@ -147,7 +146,7 @@ export default function PropertyForm({
           </FormField>
           <FormField id="currency" label="Moneda" required error={errors.currency}>
             <select {...control("currency")} required defaultValue={property?.currency ?? "USD"}>
-              <option value="USD">Dólares (USD)</option>
+              <option value="USD">Dólares (US$)</option>
               <option value="DOP">Pesos dominicanos (RD$)</option>
             </select>
           </FormField>
@@ -224,7 +223,7 @@ export default function PropertyForm({
         </Section>
       )}
 
-      <Buttons published={published} pending={pending} />
+      <Buttons mode={!property ? "new" : hidden ? "unpublished" : "published"} pending={pending} />
     </form>
   );
 }

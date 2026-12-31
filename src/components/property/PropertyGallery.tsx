@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
+import Icon from "@/components/ui/Icon";
+import PhotoViewer from "@/components/property/PhotoViewer";
 import type { PropertyImageEmbed } from "@/lib/api";
 
 interface PropertyGalleryProps {
@@ -9,77 +11,87 @@ interface PropertyGalleryProps {
   title: string;
 }
 
-export default function PropertyGallery({ images, title }: PropertyGalleryProps) {
-  const sorted = [...images].sort((a, b) => a.sort_order - b.sort_order);
-  const cover = sorted.find((img) => img.is_cover) ?? sorted[0];
-  const [activeUrl, setActiveUrl] = useState(cover?.cloudinary_url ?? "");
+/** Alto limitado en escritorio para que el precio se vea sin bajar */
+const FRAME = "h-64 sm:h-80 md:h-[min(46vh,30rem)] md:min-h-72 rounded-2xl overflow-hidden";
 
-  if (images.length === 0) {
+/** Reparto en escritorio: 1 foto completa, 2 a la mitad, 3 o más con dos al lado */
+function gridClass(count: number): string {
+  if (count === 1) return "";
+  return count === 2 ? "md:grid-cols-2" : "md:grid-cols-3 md:grid-rows-2";
+}
+
+export default function PropertyGallery({ images, title }: PropertyGalleryProps) {
+  const [current, setCurrent] = useState(0); // foto a la vista en el celular
+  const [viewing, setViewing] = useState<number | null>(null);
+  const openedBy = useRef<HTMLElement | null>(null);
+  const photos = [...images].sort(
+    (a, b) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order
+  );
+
+  if (photos.length === 0) {
     return (
-      <div className="aspect-[16/9] w-full bg-brand-50 border border-brand-100 rounded-2xl flex flex-col items-center justify-center gap-3">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="48"
-          height="48"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#6366F1"
-          strokeWidth="1"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-          <polyline points="9 22 9 12 15 12 15 22" />
-        </svg>
-        <p className="text-sm text-text-secondary">Sin imágenes disponibles</p>
+      <div className={`${FRAME} bg-brand-50 border border-brand-100 flex flex-col items-center justify-center gap-3 text-primary-light`}>
+        <Icon name="photos" size={44} />
+        <p className="text-sm text-text-secondary">Sin fotos todavía</p>
       </div>
     );
   }
 
+  function open(index: number) {
+    openedBy.current = document.activeElement as HTMLElement | null;
+    setViewing(index);
+  }
+
+  function close() {
+    setViewing(null);
+    openedBy.current?.focus({ preventScroll: true });
+  }
+
   return (
-    <div className="space-y-3">
-      {/* Main image */}
-      <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden bg-brand-50">
-        <Image
-          src={activeUrl}
-          alt={title}
-          fill
-          priority
-          sizes="(max-width: 768px) 100vw, 75vw"
-          className="object-cover"
-        />
-        {/* Image counter badge */}
-        {sorted.length > 1 && (
-          <span className="absolute bottom-3 right-3 bg-black/60 text-white text-xs px-2.5 py-1 rounded-full">
-            {sorted.findIndex((img) => img.cloudinary_url === activeUrl) + 1} / {sorted.length}
-          </span>
-        )}
+    <div className="relative">
+      {/* En el celular se desliza; en escritorio es una cuadrícula */}
+      <div
+        onScroll={(e) => setCurrent(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
+        className={`${FRAME} flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:gap-2 md:overflow-hidden ${gridClass(photos.length)}`}
+      >
+        {photos.map((photo, index) => (
+          <button
+            key={photo.id}
+            type="button"
+            onClick={() => open(index)}
+            aria-label={`Ampliar la foto ${index + 1} de ${photos.length}`}
+            className={`group relative w-full h-full shrink-0 snap-center overflow-hidden bg-brand-50 focus-visible:outline focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-primary ${
+              index === 0 && photos.length > 2 ? "md:col-span-2 md:row-span-2" : ""
+            } ${index > 2 ? "md:hidden" : ""}`}
+          >
+            <Image
+              src={photo.cloudinary_url}
+              alt={`${title}, foto ${index + 1}`}
+              fill
+              preload={index === 0}
+              sizes={index === 0 ? "(max-width: 768px) 100vw, 66vw" : "(max-width: 768px) 100vw, 33vw"}
+              className="object-cover transition-[filter] group-hover:brightness-90"
+            />
+          </button>
+        ))}
       </div>
 
-      {/* Thumbnails */}
-      {sorted.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {sorted.map((img) => (
-            <button
-              key={img.id}
-              type="button"
-              onClick={() => setActiveUrl(img.cloudinary_url)}
-              className={`relative shrink-0 w-20 h-14 rounded-lg overflow-hidden border-2 transition-colors ${
-                activeUrl === img.cloudinary_url
-                  ? "border-primary"
-                  : "border-transparent hover:border-brand-100"
-              }`}
-            >
-              <Image
-                src={img.cloudinary_url}
-                alt=""
-                fill
-                sizes="80px"
-                className="object-cover"
-              />
-            </button>
-          ))}
-        </div>
+      {photos.length > 1 && (
+        <span className="md:hidden absolute bottom-3 right-3 px-2.5 py-1 text-xs text-white bg-black/60 rounded-full pointer-events-none">
+          {current + 1} / {photos.length}
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={() => open(0)}
+        className="hidden md:inline-flex absolute bottom-4 right-4 items-center gap-2 px-4 py-2 text-sm font-medium text-text-primary bg-white rounded-lg shadow-md hover:bg-brand-50 transition-colors"
+      >
+        <Icon name="photos" />
+        {photos.length === 1 ? "Ampliar foto" : `Ver las ${photos.length} fotos`}
+      </button>
+
+      {viewing !== null && (
+        <PhotoViewer photos={photos} title={title} index={viewing} onChange={setViewing} onClose={close} />
       )}
     </div>
   );

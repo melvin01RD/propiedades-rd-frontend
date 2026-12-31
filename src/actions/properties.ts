@@ -43,5 +43,6 @@ export async function savePropertyAction(
   if (result.error) return { error: saveError(result.error) };
 
   revalidatePath("/", "layout");
+  if (formData.get("intent") === "photos") redirect(`/propiedad/${result.data!.id}/fotos`);
   redirect(`/dashboard/propiedades?guardada=${publish ? "publicada" : "guardada"}`);
 }
