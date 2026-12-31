@@ -1,323 +1,220 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import type { ProvinceResponse } from "@/lib/api";
+import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { getSectorsAction } from "@/actions/properties";
+import { AMENITY_CATEGORY_LABELS, OPERATION_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/labels";
+import { countFilters, filtersFromForm, searchHref } from "@/lib/search";
+import type {
+  AmenitiesByCategoryResponse,
+  PropertyFilters,
+  ProvinceResponse,
+  SectorResponse,
+} from "@/lib/api";
 
 interface FiltersPanelProps {
+  filters: PropertyFilters;
   provinces: ProvinceResponse[];
-  total?: number;
+  /** Sectores de la provincia ya elegida */
+  initialSectors: SectorResponse[];
+  amenities: AmenitiesByCategoryResponse[];
 }
 
-interface CollapseSectionProps {
-  title: string;
-  defaultOpen?: boolean;
-  children: React.ReactNode;
-}
+const INPUT_CLASS =
+  "w-full px-3 py-2 text-base lg:text-sm text-text-primary bg-white border border-gray-300 rounded-lg focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-gray-50 disabled:text-text-secondary";
 
-function CollapseSection({ title, defaultOpen = true, children }: CollapseSectionProps) {
-  const [open, setOpen] = useState(defaultOpen);
-
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="border-b border-brand-100 py-4">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className="flex items-center justify-between w-full text-left"
-      >
-        <span className="text-sm font-semibold text-text-primary">{title}</span>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={`text-text-secondary transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+    <fieldset className="border-t border-brand-100 pt-4">
+      <legend className="float-left w-full mb-2.5 text-sm font-semibold text-text-primary">{title}</legend>
+      <div className="clear-both">{children}</div>
+    </fieldset>
+  );
+}
+
+interface ChoicesProps {
+  name: string;
+  options: { value: string; label: string }[];
+  selected: string;
+}
+
+function Choices({ name, options, selected }: ChoicesProps) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map(({ value, label }) => (
+        <label
+          key={value}
+          className="px-3 py-1.5 text-sm text-text-secondary border border-gray-300 rounded-lg cursor-pointer transition-colors hover:border-primary has-[:checked]:bg-primary has-[:checked]:border-primary has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-1"
         >
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
-      </button>
-      {open && <div className="mt-3">{children}</div>}
+          <input type="radio" name={name} value={value} defaultChecked={selected === value} className="sr-only" />
+          {label}
+        </label>
+      ))}
     </div>
   );
 }
 
-const PROPERTY_TYPES = [
-  { value: "apartment", label: "Apartamento" },
-  { value: "house", label: "Casa" },
-  { value: "villa", label: "Villa" },
-  { value: "commercial", label: "Comercial" },
-] as const;
+interface RangeProps {
+  name: string;
+  label: string;
+  min?: number;
+  max?: number;
+}
 
-const BEDROOM_OPTIONS = ["1", "2", "3", "4"] as const;
-const BATHROOM_OPTIONS = ["1", "2", "3"] as const;
+function Range({ name, label, min, max }: RangeProps) {
+  return (
+    <div className="flex items-center gap-2">
+      <input type="number" inputMode="decimal" min={0} step="any" name={`${name}_min`} aria-label={`${label} mínimo`} placeholder="Mín." defaultValue={min} className={INPUT_CLASS} />
+      <span aria-hidden className="text-text-secondary">–</span>
+      <input type="number" inputMode="decimal" min={0} step="any" name={`${name}_max`} aria-label={`${label} máximo`} placeholder="Máx." defaultValue={max} className={INPUT_CLASS} />
+    </div>
+  );
+}
 
-export default function FiltersPanel({ provinces, total }: FiltersPanelProps) {
+const toOptions = (labels: Record<string, string>, all: string) => [
+  { value: "", label: all },
+  ...Object.entries(labels).map(([value, label]) => ({ value, label })),
+];
+
+const atLeast = (numbers: number[]) => [
+  { value: "", label: "Cualquiera" },
+  ...numbers.map((n) => ({ value: String(n), label: `${n}+` })),
+];
+
+/** El padre le pone una `key` con los filtros: al navegar, el formulario se reinicia. */
+export default function FiltersPanel({ filters, provinces, initialSectors, amenities }: FiltersPanelProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const [open, setOpen] = useState(false); // solo en móvil
+  const [sectors, setSectors] = useState(initialSectors);
+  const [sectorId, setSectorId] = useState(String(filters.sector_id ?? ""));
+  const [provinceId, setProvinceId] = useState(filters.province_id ?? 0);
+  const [loadingSectors, startLoading] = useTransition();
+  const [searching, startSearch] = useTransition();
+  const latestProvince = useRef(provinceId);
+  const active = countFilters(filters);
 
-  const [provinceId, setProvinceId] = useState(searchParams.get("province_id") ?? "");
-  const [operationType, setOperationType] = useState(searchParams.get("operation_type") ?? "");
-  const [propertyType, setPropertyType] = useState(searchParams.get("property_type") ?? "");
-  const [priceMin, setPriceMin] = useState(searchParams.get("price_min") ?? "");
-  const [priceMax, setPriceMax] = useState(searchParams.get("price_max") ?? "");
-  const [bedroomsMin, setBedroomsMin] = useState(searchParams.get("bedrooms_min") ?? "");
-  const [bathroomsMin, setBathroomsMin] = useState(searchParams.get("bathrooms_min") ?? "");
-  const [areaMin, setAreaMin] = useState(searchParams.get("area_min") ?? "");
-  const [areaMax, setAreaMax] = useState(searchParams.get("area_max") ?? "");
-
-  // Sync form state when URL changes (after navigation)
-  useEffect(() => {
-    setProvinceId(searchParams.get("province_id") ?? "");
-    setOperationType(searchParams.get("operation_type") ?? "");
-    setPropertyType(searchParams.get("property_type") ?? "");
-    setPriceMin(searchParams.get("price_min") ?? "");
-    setPriceMax(searchParams.get("price_max") ?? "");
-    setBedroomsMin(searchParams.get("bedrooms_min") ?? "");
-    setBathroomsMin(searchParams.get("bathrooms_min") ?? "");
-    setAreaMin(searchParams.get("area_min") ?? "");
-    setAreaMax(searchParams.get("area_max") ?? "");
-  }, [searchParams]);
-
-  function buildQuery(overrides: Record<string, string> = {}): string {
-    const values: Record<string, string> = {
-      operation_type: operationType,
-      property_type: propertyType,
-      price_min: priceMin,
-      price_max: priceMax,
-      province_id: provinceId,
-      bedrooms_min: bedroomsMin,
-      bathrooms_min: bathroomsMin,
-      area_min: areaMin,
-      area_max: areaMax,
-      ...overrides,
-    };
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(values)) {
-      if (value) params.set(key, value);
-    }
-    return params.toString();
+  function handleProvince(id: number) {
+    latestProvince.current = id;
+    setProvinceId(id);
+    setSectorId("");
+    setSectors([]);
+    if (!id) return;
+    startLoading(async () => {
+      const result = await getSectorsAction(id);
+      if (latestProvince.current === id) setSectors(result);
+    });
   }
 
-  function handleApply() {
-    const query = buildQuery();
-    router.push(`/propiedades${query ? `?${query}` : ""}`);
-  }
-
-  function handleClear() {
-    setProvinceId("");
-    setOperationType("");
-    setPropertyType("");
-    setPriceMin("");
-    setPriceMax("");
-    setBedroomsMin("");
-    setBathroomsMin("");
-    setAreaMin("");
-    setAreaMax("");
-    router.push("/propiedades");
-  }
-
-  function handleProvinceChange(value: string) {
-    setProvinceId(value);
-    // TODO: fetch sectors for this province in next iteration (sector cascade)
-    const query = buildQuery({ province_id: value });
-    router.push(`/propiedades${query ? `?${query}` : ""}`);
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const next = filtersFromForm(new FormData(event.currentTarget));
+    startSearch(() => router.push(searchHref({ ...next, order_by: filters.order_by })));
+    setOpen(false);
   }
 
   return (
-    <div className="bg-white border border-brand-100 rounded-2xl p-5">
-      {/* Header */}
-      <div className="mb-4">
-        <h2 className="text-base font-semibold text-text-primary">Filtros</h2>
-        {total !== undefined && (
-          <p className="text-xs text-text-secondary mt-0.5">
-            <span className="font-medium text-primary">{total}</span> propiedades encontradas
-          </p>
-        )}
-      </div>
+    <div>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls="filtros"
+        className="lg:hidden w-full py-2.5 text-sm font-semibold text-primary bg-white border border-primary rounded-xl"
+      >
+        {open ? "Ocultar filtros" : active > 0 ? `Buscar y filtrar (${active})` : "Buscar y filtrar"}
+      </button>
 
-      {/* Ubicación */}
-      <CollapseSection title="Ubicación">
-        <div className="space-y-2">
-          <select
-            value={provinceId}
-            onChange={(e) => handleProvinceChange(e.target.value)}
-            className="w-full text-sm border border-brand-100 rounded-lg px-3 py-2 text-text-secondary focus:outline-none focus:border-primary bg-white"
-          >
-            <option value="">Todas las provincias</option>
-            {provinces.map((p) => (
-              <option key={p.id} value={String(p.id)}>
-                {p.name}
+      <form
+        id="filtros"
+        onSubmit={handleSubmit}
+        className={`${open ? "block mt-4" : "hidden"} lg:block space-y-5`}
+      >
+        <div>
+          <label htmlFor="q" className="block mb-1.5 text-sm font-semibold text-text-primary">Buscar</label>
+          <input id="q" name="q" type="search" maxLength={100} placeholder="Ciudad, sector o palabra" defaultValue={filters.q} className={INPUT_CLASS} />
+        </div>
+
+        <Section title="Operación">
+          <Choices name="operation_type" options={toOptions(OPERATION_LABELS, "Todas")} selected={filters.operation_type ?? ""} />
+        </Section>
+
+        <Section title="Tipo de propiedad">
+          <Choices name="property_type" options={toOptions(PROPERTY_TYPE_LABELS, "Todos")} selected={filters.property_type ?? ""} />
+        </Section>
+
+        <Section title="Ubicación">
+          <div className="space-y-2">
+            <select name="province_id" aria-label="Provincia" value={provinceId || ""} onChange={(e) => handleProvince(Number(e.target.value))} className={INPUT_CLASS}>
+              <option value="">Todas las provincias</option>
+              {provinces.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+            <select name="sector_id" aria-label="Sector" value={sectorId} onChange={(e) => setSectorId(e.target.value)} disabled={sectors.length === 0} className={INPUT_CLASS}>
+              <option value="">
+                {!provinceId
+                  ? "Elige la provincia primero"
+                  : loadingSectors
+                    ? "Cargando sectores…"
+                    : sectors.length
+                      ? "Todos los sectores"
+                      : "Sin sectores registrados"}
               </option>
-            ))}
-          </select>
-          {/* TODO: sector cascade — load sectors for selected province in next iteration */}
-          <select
-            disabled
-            className="w-full text-sm border border-brand-100 rounded-lg px-3 py-2 text-text-secondary bg-white opacity-50 cursor-not-allowed"
-          >
-            <option value="">Sector (selecciona provincia primero)</option>
-          </select>
-        </div>
-      </CollapseSection>
+              {sectors.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </div>
+        </Section>
 
-      {/* Precio */}
-      <CollapseSection title="Precio">
-        <div className="flex items-center gap-2">
-          <input
-            type="number"
-            placeholder="Mín"
-            value={priceMin}
-            onChange={(e) => setPriceMin(e.target.value)}
-            className="w-full text-sm border border-brand-100 rounded-lg px-3 py-2 focus:outline-none focus:border-primary"
-          />
-          <span className="text-text-secondary text-sm shrink-0">—</span>
-          <input
-            type="number"
-            placeholder="Máx"
-            value={priceMax}
-            onChange={(e) => setPriceMax(e.target.value)}
-            className="w-full text-sm border border-brand-100 rounded-lg px-3 py-2 focus:outline-none focus:border-primary"
-          />
-        </div>
-      </CollapseSection>
+        <Section title="Precio">
+          <div className="space-y-2">
+            <select name="currency" aria-label="Moneda del precio" defaultValue={filters.currency ?? "USD"} className={INPUT_CLASS}>
+              <option value="USD">En dólares (USD)</option>
+              <option value="DOP">En pesos (RD$)</option>
+            </select>
+            <Range name="price" label="Precio" min={filters.price_min} max={filters.price_max} />
+          </div>
+        </Section>
 
-      {/* Tipo de propiedad */}
-      <CollapseSection title="Tipo de propiedad">
-        <div className="grid grid-cols-2 gap-2">
-          {PROPERTY_TYPES.map(({ value, label }) => (
-            <label key={value} className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="radio"
-                name="property_type"
-                value={value}
-                checked={propertyType === value}
-                onChange={(e) => setPropertyType(e.target.value)}
-                className="w-4 h-4 accent-primary"
-              />
-              <span className="text-sm text-text-secondary">{label}</span>
-            </label>
-          ))}
-          <label className="flex items-center gap-2 cursor-pointer col-span-2">
-            <input
-              type="radio"
-              name="property_type"
-              value=""
-              checked={propertyType === ""}
-              onChange={() => setPropertyType("")}
-              className="w-4 h-4 accent-primary"
-            />
-            <span className="text-sm text-text-secondary">Todos los tipos</span>
-          </label>
-        </div>
-      </CollapseSection>
+        <Section title="Habitaciones">
+          <Choices name="bedrooms_min" options={atLeast([1, 2, 3, 4])} selected={String(filters.bedrooms_min ?? "")} />
+        </Section>
 
-      {/* Tipo de transacción */}
-      <CollapseSection title="Tipo de transacción">
-        <div className="space-y-2.5">
-          {[
-            { value: "", label: "Venta y alquiler" },
-            { value: "sale", label: "Venta" },
-            { value: "rent", label: "Alquiler" },
-          ].map(({ value, label }) => (
-            <label key={label} className="flex items-center gap-2.5 cursor-pointer">
-              <input
-                type="radio"
-                name="operation_type"
-                value={value}
-                checked={operationType === value}
-                onChange={(e) => setOperationType(e.target.value)}
-                className="w-4 h-4 accent-primary"
-              />
-              <span className="text-sm text-text-secondary">{label}</span>
-            </label>
-          ))}
-        </div>
-      </CollapseSection>
+        <Section title="Baños">
+          <Choices name="bathrooms_min" options={atLeast([1, 2, 3])} selected={String(filters.bathrooms_min ?? "")} />
+        </Section>
 
-      {/* Habitaciones */}
-      <CollapseSection title="Habitaciones">
-        <div className="flex gap-2">
-          {BEDROOM_OPTIONS.map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => setBedroomsMin(bedroomsMin === n ? "" : n)}
-              className={`flex-1 py-1.5 text-sm border rounded-lg transition-colors ${
-                bedroomsMin === n
-                  ? "bg-primary text-white border-primary"
-                  : "border-brand-100 text-text-secondary hover:border-primary hover:text-primary"
-              }`}
-            >
-              {n === "4" ? "4+" : n}
+        <Section title="Área (m²)">
+          <Range name="area" label="Área" min={filters.area_min} max={filters.area_max} />
+        </Section>
+
+        {amenities.length > 0 && (
+          <details open={Boolean(filters.amenity_slugs?.length)} className="border-t border-brand-100 pt-4">
+            <summary className="text-sm font-semibold text-text-primary cursor-pointer">Amenidades</summary>
+            <div className="mt-3 space-y-4">
+              {amenities.map(({ category, items }) => (
+                <fieldset key={category}>
+                  <legend className="mb-1 text-xs font-medium text-text-secondary">{AMENITY_CATEGORY_LABELS[category]}</legend>
+                  {items.map((amenity) => (
+                    <label key={amenity.id} className="flex items-center gap-2.5 py-1 text-sm text-text-primary cursor-pointer">
+                      <input type="checkbox" name="amenity_slugs" value={amenity.slug} defaultChecked={filters.amenity_slugs?.includes(amenity.slug)} className="w-4 h-4 accent-primary" />
+                      {amenity.name}
+                    </label>
+                  ))}
+                </fieldset>
+              ))}
+            </div>
+          </details>
+        )}
+
+        <div className="flex gap-2 lg:sticky lg:bottom-0 lg:py-4 lg:bg-white">
+          <button type="submit" disabled={searching} className="flex-1 py-2.5 text-sm font-semibold text-white bg-primary rounded-lg hover:bg-primary-dark transition-colors disabled:opacity-60">
+            {searching ? "Buscando…" : "Buscar"}
+          </button>
+          {active > 0 && (
+            <button type="button" onClick={() => startSearch(() => router.push("/propiedades"))} className="px-4 py-2.5 text-sm font-medium text-primary border border-primary rounded-lg hover:bg-brand-50 transition-colors">
+              Limpiar
             </button>
-          ))}
+          )}
         </div>
-      </CollapseSection>
-
-      {/* Baños */}
-      <CollapseSection title="Baños">
-        <div className="flex gap-2">
-          {BATHROOM_OPTIONS.map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => setBathroomsMin(bathroomsMin === n ? "" : n)}
-              className={`flex-1 py-1.5 text-sm border rounded-lg transition-colors ${
-                bathroomsMin === n
-                  ? "bg-primary text-white border-primary"
-                  : "border-brand-100 text-text-secondary hover:border-primary hover:text-primary"
-              }`}
-            >
-              {n === "3" ? "3+" : n}
-            </button>
-          ))}
-        </div>
-      </CollapseSection>
-
-      {/* Área */}
-      <CollapseSection title="Área" defaultOpen={false}>
-        <div className="flex items-center gap-2">
-          <input
-            type="number"
-            placeholder="Mín"
-            value={areaMin}
-            onChange={(e) => setAreaMin(e.target.value)}
-            className="w-full text-sm border border-brand-100 rounded-lg px-3 py-2 focus:outline-none focus:border-primary"
-          />
-          <span className="text-text-secondary text-sm shrink-0">—</span>
-          <input
-            type="number"
-            placeholder="Máx"
-            value={areaMax}
-            onChange={(e) => setAreaMax(e.target.value)}
-            className="w-full text-sm border border-brand-100 rounded-lg px-3 py-2 focus:outline-none focus:border-primary"
-          />
-          <span className="text-xs text-text-secondary shrink-0">m²</span>
-        </div>
-      </CollapseSection>
-
-      {/* Actions */}
-      <div className="flex gap-2 mt-5">
-        <button
-          type="button"
-          onClick={handleApply}
-          className="flex-1 py-2.5 text-sm font-medium bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors"
-        >
-          Aplicar filtros
-        </button>
-        <button
-          type="button"
-          onClick={handleClear}
-          className="flex-1 py-2.5 text-sm font-medium border border-primary text-primary rounded-lg hover:bg-brand-50 transition-colors"
-        >
-          Limpiar
-        </button>
-      </div>
+      </form>
     </div>
   );
 }

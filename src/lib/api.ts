@@ -240,10 +240,13 @@ export interface PropertyUpdate extends Partial<PropertyCreate> {
 }
 
 export interface PropertyFilters {
+  /** Texto libre: ciudad, sector, título… */
+  q?: string;
   operation_type?: OperationType;
   property_type?: PropertyType;
   price_min?: number;
   price_max?: number;
+  currency?: Currency;
   province_id?: number;
   sector_id?: number;
   bedrooms_min?: number;
@@ -255,7 +258,7 @@ export interface PropertyFilters {
   page?: number;
   limit?: number;
   order_by?: string;
-  /** Se envía como body array en GET /properties */
+  /** Debe tenerlas todas */
   amenity_slugs?: string[];
 }
 

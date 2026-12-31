@@ -1,189 +1,92 @@
-import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { getProperties } from "@/services/properties";
-import { getProvinces } from "@/services/catalogs";
-import type { OperationType, PropertyFilters, PropertyType } from "@/lib/api";
-import FiltersPanel from "@/components/search/FiltersPanel";
+import { redirect } from "next/navigation";
 import PropertyGrid from "@/components/property/PropertyGrid";
+import FiltersPanel from "@/components/search/FiltersPanel";
+import Pagination from "@/components/search/Pagination";
+import SortSelect from "@/components/search/SortSelect";
+import { countFilters, parseFilters, searchHref } from "@/lib/search";
+import type { RawSearchParams } from "@/lib/search";
+import { getAmenitiesByCategory, getProvinces, getSectors } from "@/services/catalogs";
+import { getProperties } from "@/services/properties";
 
-type RawParams = { [key: string]: string | string[] | undefined };
+export const metadata: Metadata = { title: "Propiedades | PropiedadesRD" };
 
-function str(v: string | string[] | undefined): string | undefined {
-  return Array.isArray(v) ? v[0] : v;
+interface PropertiesPageProps {
+  searchParams: RawSearchParams;
 }
 
-function num(v: string | string[] | undefined): number | undefined {
-  const s = str(v);
-  if (!s) return undefined;
-  const n = Number(s);
-  return isNaN(n) ? undefined : n;
-}
-
-const VALID_OPERATION_TYPES = new Set<string>(["sale", "rent"]);
-const VALID_PROPERTY_TYPES = new Set<string>(["house", "apartment", "commercial", "villa"]);
-
-function parseFilters(params: RawParams): PropertyFilters {
-  const opStr = str(params.operation_type);
-  const propStr = str(params.property_type);
-  return {
-    operation_type: opStr && VALID_OPERATION_TYPES.has(opStr) ? (opStr as OperationType) : undefined,
-    property_type: propStr && VALID_PROPERTY_TYPES.has(propStr) ? (propStr as PropertyType) : undefined,
-    price_min: num(params.price_min),
-    price_max: num(params.price_max),
-    province_id: num(params.province_id),
-    sector_id: num(params.sector_id),
-    bedrooms_min: num(params.bedrooms_min),
-    bathrooms_min: num(params.bathrooms_min),
-    area_min: num(params.area_min),
-    area_max: num(params.area_max),
-    page: num(params.page),
-  };
-}
-
-// FiltersPanel (client component) uses useSearchParams, which requires a Suspense boundary
-function FiltersPanelWrapper({
-  provinces,
-  total,
-}: {
-  provinces: import("@/lib/api").ProvinceResponse[];
-  total: number;
-}) {
-  return (
-    <Suspense
-      fallback={
-        <div className="bg-white border border-brand-100 rounded-2xl p-5 animate-pulse">
-          <div className="h-4 bg-brand-100 rounded w-16 mb-4" />
-          <div className="space-y-3">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="h-9 bg-brand-50 rounded-lg" />
-            ))}
-          </div>
-        </div>
-      }
-    >
-      <FiltersPanel provinces={provinces} total={total} />
-    </Suspense>
-  );
-}
-
-export default async function PropiedadesPage({
-  searchParams,
-}: {
-  searchParams: RawParams;
-}) {
+export default async function PropertiesPage({ searchParams }: PropertiesPageProps) {
   const filters = parseFilters(searchParams);
-
-  const [propertiesResult, provincesResult] = await Promise.all([
+  const [{ data, error }, provinces, sectors, amenities] = await Promise.all([
     getProperties(filters),
     getProvinces(),
+    filters.province_id ? getSectors(filters.province_id) : null,
+    getAmenitiesByCategory(),
   ]);
 
-  const provinces = provincesResult.data ?? [];
+  // Ej. un enlace viejo a la página 9 cuando ya solo hay 3
+  if (data && data.page > data.pages) redirect(searchHref(filters, { page: data.pages }));
 
-  // Error state
-  if (propertiesResult.error) {
-    return (
-      <div className="flex h-[calc(100vh-4rem)] items-center justify-center bg-surface px-6">
-        <div className="text-center max-w-sm">
-          <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#EF4444"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-          </div>
-          <h2 className="font-serif text-xl text-brand-950 mb-2">
-            No pudimos cargar las propiedades
-          </h2>
-          <p className="text-sm text-text-secondary mb-6">
-            {propertiesResult.error.message}
-          </p>
-          <Link
-            href="/propiedades"
-            className="inline-block px-6 py-2.5 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-dark transition-colors"
-          >
-            Reintentar
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  const propertyData = propertiesResult.data;
-  const properties = propertyData?.items ?? [];
-  const total = propertyData?.total ?? 0;
-  const page = propertyData?.page ?? 1;
-  const pages = propertyData?.pages ?? 1;
+  const total = data?.total ?? 0;
+  const mixesCurrencies = filters.order_by?.startsWith("price") && !filters.currency;
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] overflow-hidden bg-surface">
-      {/* Left panel — 40% width, independently scrollable, hidden on mobile */}
-      <aside className="hidden lg:flex w-2/5 shrink-0 flex-col overflow-y-auto bg-white border-r border-brand-100">
-        <div className="p-5">
-          <FiltersPanelWrapper provinces={provinces} total={total} />
-        </div>
+    <div className="bg-surface lg:flex lg:h-[calc(100vh-4rem)] lg:overflow-hidden">
+      <aside className="px-4 pt-4 sm:px-6 lg:w-80 lg:shrink-0 lg:overflow-y-auto lg:bg-white lg:border-r lg:border-brand-100 lg:pt-6 lg:pb-0">
+        <FiltersPanel
+          key={searchHref(filters)}
+          filters={filters}
+          provinces={provinces.data ?? []}
+          initialSectors={sectors?.data ?? []}
+          amenities={amenities.data ?? []}
+        />
       </aside>
 
-      {/* Right panel — 60%, independently scrollable */}
-      <main className="flex-1 overflow-y-auto min-w-0">
-        <div className="max-w-4xl mx-auto px-6 py-8">
-          {/* Results counter */}
-          <p className="text-sm text-text-secondary mb-6">
-            <span className="font-semibold text-text-primary">{total}</span>{" "}
-            propiedades encontradas
-          </p>
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:overflow-y-auto">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
+            <div className="min-w-0">
+              <h1 className="font-serif text-2xl text-brand-950 break-words">
+                {filters.q ? `Resultados para “${filters.q}”` : "Propiedades"}
+              </h1>
+              {data && (
+                <p className="mt-0.5 text-sm text-text-secondary">
+                  {total.toLocaleString("es-DO")} {total === 1 ? "propiedad encontrada" : "propiedades encontradas"}
+                  {total > 1 && mixesCurrencies && ". Primero las que están en dólares, luego en pesos."}
+                </p>
+              )}
+            </div>
+            {total > 1 && <SortSelect filters={filters} />}
+          </div>
 
-          {/* Empty state */}
-          {properties.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-24 text-center">
-              <div className="w-16 h-16 rounded-full bg-brand-50 flex items-center justify-center mb-4">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="28"
-                  height="28"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#6366F1"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                  <line x1="11" y1="8" x2="11" y2="14" />
-                  <line x1="8" y1="11" x2="14" y2="11" />
-                </svg>
-              </div>
+          {error ? (
+            <div className="py-20 text-center">
+              <h2 className="font-serif text-xl text-brand-950 mb-2">No pudimos cargar las propiedades</h2>
+              <p className="mb-6 text-sm text-text-secondary">{error.message}</p>
+              <a href={searchHref(filters, { page: filters.page })} className="inline-block px-6 py-2.5 text-sm font-semibold text-white bg-primary rounded-xl hover:bg-primary-dark transition-colors">
+                Reintentar
+              </a>
+            </div>
+          ) : total === 0 ? (
+            <div className="py-20 text-center">
               <h2 className="font-serif text-xl text-brand-950 mb-2">
-                No encontramos propiedades
+                {countFilters(filters) > 0 ? "No encontramos propiedades así" : "Todavía no hay propiedades publicadas"}
               </h2>
-              <p className="text-sm text-text-secondary mb-6 max-w-xs">
-                Intenta ajustar los filtros para ampliar tu búsqueda.
-              </p>
-              <Link
-                href="/propiedades"
-                className="px-6 py-2.5 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-dark transition-colors"
-              >
-                Limpiar filtros
-              </Link>
+              {countFilters(filters) > 0 && (
+                <>
+                  <p className="mb-6 text-sm text-text-secondary">Prueba con menos filtros o con otra palabra.</p>
+                  <Link href="/propiedades" className="inline-block px-6 py-2.5 text-sm font-semibold text-white bg-primary rounded-xl hover:bg-primary-dark transition-colors">
+                    Ver todas las propiedades
+                  </Link>
+                </>
+              )}
             </div>
           ) : (
-            <PropertyGrid
-              properties={properties}
-              total={total}
-              page={page}
-              pages={pages}
-            />
+            <>
+              <PropertyGrid properties={data?.items ?? []} />
+              <Pagination filters={filters} page={data?.page ?? 1} pages={data?.pages ?? 1} />
+            </>
           )}
         </div>
       </main>
