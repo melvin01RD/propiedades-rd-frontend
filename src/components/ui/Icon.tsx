@@ -7,6 +7,7 @@ const PATHS = {
   stairs: ["M3 20h5v-5h5v-5h5V5h3"],
   sofa: ["M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4", "M3 11a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v7H3z", "M5 18v2", "M19 18v2"],
   wallet: ["M4 7h15v12H4z", "M4 7l11-4v4", "M19 11h-5v4h5"],
+  share: ["M12 15V4", "M8 7.5L12 3.5l4 4", "M5 12v8h14v-8"],
   bell: ["M6 16V11a6 6 0 0 1 12 0v5l2 2H4z", "M10 21h4", "M12 3v2"],
   photos: ["M3 7h14v13H3z", "M7 7V4h14v13h-4", "M3 17l4-4 3 3 2-2 5 5"],
   left: ["M15 5l-7 7 7 7"],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatArea, formatPrice, formatShortPrice, priceWarning } from "./format";
+import { daysAgo, formatArea, formatPrice, formatShortPrice, priceWarning } from "./format";
 
 describe("formatPrice", () => {
   it("usa los símbolos de aquí", () => {
@@ -40,4 +40,17 @@ describe("priceWarning", () => {
       expect(priceWarning(price, currency, operation)).toBeNull();
     }
   });
+});
+
+describe("daysAgo", () => {
+  const now = new Date("2027-01-10T02:00:00Z"); // 9 de enero, 10 p. m. en RD
+  it.each([
+    ["2027-01-09T12:00:00Z", "hoy"],
+    ["2027-01-09T03:00:00Z", "ayer"], // 8 de enero, 11 p. m.
+    ["2027-01-04T15:00:00Z", "hace 5 días"],
+    ["2026-12-05T15:00:00Z", "hace 1 mes"],
+    ["2026-10-01T15:00:00Z", "hace 3 meses"],
+    ["2025-01-01T15:00:00Z", "hace más de un año"],
+    ["2027-01-11T15:00:00Z", "hoy"], // reloj adelantado
+  ])("%s → %s", (date, expected) => expect(daysAgo(date, now)).toBe(expected));
 });

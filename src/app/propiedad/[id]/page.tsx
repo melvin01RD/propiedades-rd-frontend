@@ -9,7 +9,9 @@ import FavoriteButton from "@/components/FavoriteButton";
 import ContactCard from "@/components/property/ContactCard";
 import PropertyLocation from "@/components/map/PropertyLocation";
 import { cloudinaryUrl } from "@/lib/cloudinary";
-import { formatArea, formatPrice, plural } from "@/lib/format";
+import ReportButton from "@/components/property/ReportButton";
+import ShareButton from "@/components/property/ShareButton";
+import { daysAgo, formatArea, formatPrice, plural } from "@/lib/format";
 import Icon from "@/components/ui/Icon";
 import type { IconName } from "@/components/ui/Icon";
 import { AMENITY_CATEGORY_LABELS, OPERATION_LABELS, PROPERTY_TYPE_LABELS, STATUS_LABELS } from "@/lib/labels";
@@ -151,7 +153,7 @@ export default async function PropertyDetailPage({
         {/* B. Property header */}
         <div className="mb-10">
           <div className="flex items-start justify-between gap-4 flex-wrap mb-4">
-            <div className="flex-1 min-w-0">
+            <div className="basis-full sm:basis-0 sm:flex-1 min-w-0">
               {/* Type badge */}
               <span className="inline-block text-xs font-medium bg-primary/10 text-primary px-2.5 py-1 rounded-full mb-3">
                 {typeLabel}
@@ -179,11 +181,16 @@ export default async function PropertyDetailPage({
                 >
                   {property.operation_type === "sale" ? "En venta" : "En alquiler"}
                 </span>
+                {property.published_at && (
+                  <span className="text-sm text-text-secondary">Publicado {daysAgo(property.published_at)}</span>
+                )}
               </div>
             </div>
 
-            {/* Favorite button */}
-            <FavoriteButton propertyId={property.id} title={property.title} />
+            <div className="flex flex-wrap gap-2">
+              <ShareButton title={property.title} path={`/propiedad/${property.id}`} />
+              <FavoriteButton propertyId={property.id} title={property.title} />
+            </div>
           </div>
 
           {/* Stats bar */}
@@ -273,6 +280,9 @@ export default async function PropertyDetailPage({
                 title={property.title}
                 operationType={property.operation_type}
               />
+              {!property.can_edit && (
+                <div className="mt-4 text-center"><ReportButton propertyId={property.id} /></div>
+              )}
             </div>
           </aside>
         </div>

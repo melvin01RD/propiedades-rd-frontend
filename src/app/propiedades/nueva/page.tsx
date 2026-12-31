@@ -44,8 +44,8 @@ export default async function NewPropertyPage() {
       <>
         {profile?.data && !profile.data.phone && (
           <p className="max-w-3xl bg-amber-50 border border-amber-200 text-amber-900 text-sm rounded-xl px-4 py-3">
-            Tu perfil no tiene teléfono, así que nadie podrá contactarte desde el anuncio.{" "}
-            <Link href="/perfil" className="font-medium underline">Agregar teléfono</Link>
+            Para publicar necesitas agregar tu WhatsApp. Mientras tanto, puedes guardar la propiedad sin publicarla.{" "}
+            <Link href="/perfil" className="font-medium underline">Agregar WhatsApp</Link>
           </p>
         )}
         <PropertyForm provinces={provinces.data} amenities={amenities.data ?? []} />

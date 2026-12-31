@@ -17,6 +17,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { internationalPhone } from "@/lib/phone";
 import { apiFetch } from "@/lib/api";
 import {
   ACCESS_COOKIE,
@@ -177,15 +178,19 @@ export async function registerAction(
     last_name: text(formData, "last_name").trim(),
     email: text(formData, "email").trim(),
     role: text(formData, "role"),
+    phone: text(formData, "phone").trim(),
   };
   const password = text(formData, "password");
-  const { first_name, last_name, email, role } = values;
+  const { first_name, last_name, email, role, phone } = values;
 
   if (role !== "owner" && role !== "agent") {
     return { error: "Elige si eres propietario o agente.", values };
   }
   if (!first_name || !last_name || !email) {
     return { error: "Completa tu nombre, apellido y correo.", values };
+  }
+  if (phone && !internationalPhone(phone)) {
+    return { error: "Escribe el WhatsApp completo, ej. 809-555-1234.", values };
   }
   if (password.length < 8) {
     return { error: "La contraseña debe tener al menos 8 caracteres.", values };
@@ -196,7 +201,7 @@ export async function registerAction(
 
   // Sin perfil, el backend no deja publicar propiedades
   const createProfile = role === "agent" ? createAgentProfile : createOwnerProfile;
-  const profile = await createProfile({ first_name, last_name });
+  const profile = await createProfile({ first_name, last_name, phone });
 
   revalidatePath("/", "layout");
   redirect(profile.error ? "/dashboard?perfil=pendiente" : "/dashboard");

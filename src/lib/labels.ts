@@ -1,5 +1,5 @@
 /** Textos en español para los valores del backend */
-import type { AmenityCategory, OperationType, PropertyStatus, PropertyType } from "@/lib/api";
+import type { AmenityCategory, OperationType, PropertyStatus, PropertyType, ReportReason } from "@/lib/api";
 
 export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   apartment: "Apartamento",
@@ -46,4 +46,12 @@ export const AMENITY_CATEGORY_LABELS: Record<AmenityCategory, string> = {
   recreation: "Recreación",
   services: "Servicios",
   exterior: "Exterior",
+};
+
+export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
+  unavailable: "Ya no está disponible",
+  wrong_info: "Tiene datos incorrectos",
+  duplicate: "Está repetido",
+  fake: "Parece falso o una estafa",
+  other: "Otro motivo",
 };

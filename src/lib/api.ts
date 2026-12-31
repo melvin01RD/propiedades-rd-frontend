@@ -167,6 +167,8 @@ export interface PropertyListItem {
   is_featured: boolean;
   /** La publica su propietario, sin agente */
   is_direct: boolean;
+  /** Primera vez que se publicó; null en borradores */
+  published_at: string | null;
   cover_image: string | null;
 }
 
@@ -199,6 +201,7 @@ export interface PropertyResponse {
   sector: SectorResponse | null;
   status: PropertyStatus;
   is_featured: boolean;
+  published_at: string | null;
   images: PropertyImageEmbed[];
   amenities: AmenityResponse[];
 }
@@ -320,6 +323,15 @@ export interface PropertyFilters {
   order_by?: string;
   /** Debe tenerlas todas */
   amenity_slugs?: string[];
+}
+
+// Reportes
+export type ReportReason = "duplicate" | "fake" | "wrong_info" | "unavailable" | "other";
+
+export interface ReportCreate {
+  reason: ReportReason;
+  /** Obligatorio con "other" */
+  details?: string | null;
 }
 
 // Favoritos
