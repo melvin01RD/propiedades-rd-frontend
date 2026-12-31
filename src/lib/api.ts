@@ -211,6 +211,8 @@ export interface PropertyContact {
   role: "agent" | "owner";
   phone: string | null;
   agency_name: string | null;
+  /** Solo los agentes tienen página pública: /agente/{id} */
+  agent_id: string | null;
 }
 
 /** GET /properties/{id} */
@@ -314,6 +316,7 @@ export interface PropertyFilters {
   area_min?: number;
   area_max?: number;
   is_featured?: boolean;
+  agent_id?: string;
   furnished?: boolean;
   maintenance_included?: boolean;
   /** Solo las que publica su propietario */
@@ -323,6 +326,31 @@ export interface PropertyFilters {
   order_by?: string;
   /** Debe tenerlas todas */
   amenity_slugs?: string[];
+}
+
+/** GET /properties/zones: anuncios activos de cada combinación */
+export interface ZoneCount {
+  province_id: number;
+  /** null: no indicaron sector */
+  sector_id: number | null;
+  property_type: PropertyType;
+  operation_type: OperationType;
+  count: number;
+}
+
+export interface SitemapData {
+  properties: { id: string; updated_at: string }[];
+  agents: string[];
+}
+
+export interface PublicAgent {
+  id: string;
+  name: string;
+  agency_name: string | null;
+  license_number: string | null;
+  bio: string | null;
+  phone: string | null;
+  avatar_url: string | null;
 }
 
 // Reportes
@@ -347,7 +375,7 @@ export interface FavoriteResponse {
 /** Los filtros de búsqueda, sin orden ni página */
 export type AlertFilters = Omit<
   PropertyFilters,
-  "page" | "limit" | "order_by" | "is_featured" | "parking_spots_min"
+  "page" | "limit" | "order_by" | "is_featured" | "parking_spots_min" | "agent_id"
 >;
 
 export interface AlertResponse {

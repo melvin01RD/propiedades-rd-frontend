@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { internationalPhone } from "@/lib/phone";
 import type { OperationType, PropertyContact } from "@/lib/api";
 
@@ -34,6 +35,11 @@ export default function ContactCard({ contact, title, operationType }: ContactCa
             <p className="text-xs text-text-secondary break-words">
               {contact.agency_name ? `${roleLabel} · ${contact.agency_name}` : roleLabel}
             </p>
+            {contact.agent_id && (
+              <Link href={`/agente/${contact.agent_id}`} className="text-xs font-medium text-primary hover:text-primary-dark">
+                Ver sus propiedades
+              </Link>
+            )}
           </div>
         </div>
       )}

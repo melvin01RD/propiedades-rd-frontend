@@ -8,6 +8,12 @@ import PropertyCard from "@/components/property/PropertyCard";
 import FavoriteButton from "@/components/FavoriteButton";
 import ContactCard from "@/components/property/ContactCard";
 import PropertyLocation from "@/components/map/PropertyLocation";
+import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import type { Crumb } from "@/components/ui/Breadcrumbs";
+import JsonLd from "@/components/ui/JsonLd";
+import { SITE_URL } from "@/lib/site";
+import { zonePath } from "@/lib/zonePages";
+import type { ZonePage } from "@/lib/zonePages";
 import { cloudinaryUrl } from "@/lib/cloudinary";
 import ReportButton from "@/components/property/ReportButton";
 import ShareButton from "@/components/property/ShareButton";
@@ -34,6 +40,7 @@ export async function generateMetadata({
   return {
     title: `${data.title} | PropiedadesRD`,
     description: data.description?.slice(0, 160) || `${price} · ${summary}`,
+    alternates: { canonical: `/propiedad/${data.id}` },
     openGraph: {
       type: "website",
       locale: "es_DO",
@@ -105,31 +112,34 @@ export default async function PropertyDetailPage({
   }
   if (year_built !== null) facts.push({ icon: "calendar", value: year_built, label: "año de construcción" });
 
+  const zone: ZonePage = { operation: property.operation_type, province: property.province };
+  const crumbs: Crumb[] = [
+    { label: "Inicio", href: "/" },
+    { label: property.province.name, href: zonePath(zone) },
+    ...(property.sector ? [{ label: property.sector.name, href: zonePath({ ...zone, sector: property.sector }) }] : []),
+    { label: property.title },
+  ];
+  const listing = {
+    "@context": "https://schema.org",
+    "@type": "RealEstateListing",
+    name: property.title,
+    url: `${SITE_URL}/propiedad/${property.id}`,
+    ...(property.description && { description: property.description }),
+    ...(property.published_at && { datePosted: property.published_at }),
+    ...(property.images.length > 0 && { image: property.images.slice(0, 5).map((image) => image.cloudinary_url) }),
+    offers: {
+      "@type": "Offer",
+      price: Number(property.price),
+      priceCurrency: property.currency,
+      availability: `https://schema.org/${property.status === "active" ? "InStock" : "SoldOut"}`,
+    },
+  };
+
   return (
     <div className="bg-surface min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-        {/* Breadcrumb */}
-        <nav
-          aria-label="Breadcrumb"
-          className="text-xs text-text-secondary mb-4 flex items-center gap-1.5 flex-wrap"
-        >
-          <Link href="/" className="hover:text-primary transition-colors">
-            Inicio
-          </Link>
-          <span aria-hidden>/</span>
-          <Link href="/propiedades" className="hover:text-primary transition-colors">
-            Propiedades
-          </Link>
-          <span aria-hidden>/</span>
-          <Link
-            href={`/propiedades?province_id=${property.province.id}`}
-            className="hover:text-primary transition-colors"
-          >
-            {property.province.name}
-          </Link>
-          <span aria-hidden>/</span>
-          <span className="text-text-primary line-clamp-1 max-w-[200px]">{property.title}</span>
-        </nav>
+        <Breadcrumbs items={crumbs} />
+        <JsonLd data={listing} />
 
         {property.can_edit && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 bg-white border border-brand-100 rounded-xl px-4 py-3 text-sm">
