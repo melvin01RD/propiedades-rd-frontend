@@ -13,5 +13,5 @@ export async function togglePropertyStatusAction(
     currentStatus === "active" ? "inactive" : "active";
 
   await updateProperty(propertyId, { status: newStatus });
-  revalidatePath("/dashboard");
+  revalidatePath("/", "layout");
 }

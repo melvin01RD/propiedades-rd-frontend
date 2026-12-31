@@ -8,30 +8,24 @@ import type {
   ApiResponse,
   ProvinceResponse,
   SectorResponse,
-  AmenityResponse,
   AmenitiesByCategoryResponse,
 } from "@/lib/api";
 
+// Cambian solo cuando se vuelve a correr el seed
+const CATALOG_OPTIONS = { public: true, revalidate: 3600 };
+
 export async function getProvinces(): Promise<ApiResponse<ProvinceResponse[]>> {
-  return apiFetch<ProvinceResponse[]>("/catalogs/provinces", { public: true });
+  return apiFetch<ProvinceResponse[]>("/catalogs/provinces", CATALOG_OPTIONS);
 }
 
 export async function getSectors(
-  provinceId?: number
+  provinceId: number
 ): Promise<ApiResponse<SectorResponse[]>> {
-  const query = provinceId ? `?province_id=${provinceId}` : "";
-  return apiFetch<SectorResponse[]>(`/catalogs/sectors${query}`, { public: true });
-}
-
-export async function getAmenities(): Promise<ApiResponse<AmenityResponse[]>> {
-  return apiFetch<AmenityResponse[]>("/catalogs/amenities", { public: true });
+  return apiFetch<SectorResponse[]>(`/catalogs/provinces/${provinceId}/sectors`, CATALOG_OPTIONS);
 }
 
 export async function getAmenitiesByCategory(): Promise<
   ApiResponse<AmenitiesByCategoryResponse[]>
 > {
-  return apiFetch<AmenitiesByCategoryResponse[]>(
-    "/catalogs/amenities/by-category",
-    { public: true }
-  );
+  return apiFetch<AmenitiesByCategoryResponse[]>("/catalogs/amenities", CATALOG_OPTIONS);
 }

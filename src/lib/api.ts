@@ -17,7 +17,7 @@
  */
 
 import { cookies, headers as requestHeaders } from "next/headers";
-import { API_BASE_URL } from "@/lib/session";
+import { API_BASE_URL, visitorHeaders } from "@/lib/session";
 
 // ─────────────────────────────────────────────
 // Configuración base
@@ -38,6 +38,8 @@ export interface ApiRequestOptions {
   /** Si true, no adjunta Authorization header (login, registro, catálogos públicos) */
   public?: boolean;
   timeout?: number;
+  /** Segundos en caché. Solo para datos públicos que casi no cambian (catálogos) */
+  revalidate?: number;
   /** Si true, incluye los headers de la respuesta (para leer Set-Cookie en auth) */
   includeHeaders?: boolean;
 }
@@ -175,6 +177,20 @@ export interface PropertyResponse {
   amenities: AmenityResponse[];
 }
 
+export interface PropertyContact {
+  name: string;
+  role: "agent" | "owner";
+  phone: string | null;
+  agency_name: string | null;
+}
+
+/** GET /properties/{id} */
+export interface PropertyDetailResponse extends PropertyResponse {
+  contact: PropertyContact | null;
+  /** true si el usuario de la sesión puede editarla */
+  can_edit: boolean;
+}
+
 export interface PropertyPageResponse {
   items: PropertyListItem[];
   total: number;
@@ -215,10 +231,11 @@ export interface PropertyCreate {
   city: string;
   address?: string | null;
   amenity_ids?: number[];
+  /** Por defecto queda como borrador */
+  status?: PropertyStatus;
 }
 
 export interface PropertyUpdate extends Partial<PropertyCreate> {
-  status?: PropertyStatus | null;
   is_featured?: boolean | null;
 }
 
@@ -397,6 +414,7 @@ export async function apiFetch<T = unknown>(
     body,
     headers: extraHeaders = {},
     includeHeaders = false,
+    revalidate,
     public: isPublic = false,
     timeout = DEFAULT_TIMEOUT_MS,
   } = options;
@@ -414,8 +432,8 @@ export async function apiFetch<T = unknown>(
     }
   }
 
-  const clientIp = getClientIp();
-  if (clientIp) headers["X-Forwarded-For"] = clientIp;
+  // La IP haría una entrada de caché distinta por visitante
+  if (!revalidate) Object.assign(headers, visitorHeaders(getClientIp()));
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
@@ -428,8 +446,9 @@ export async function apiFetch<T = unknown>(
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
-      // Una respuesta personalizada nunca debe quedar en la caché compartida
-      cache: method === "GET" && !headers["Authorization"] ? "default" : "no-store",
+      ...(revalidate && isPublic && method === "GET"
+        ? { next: { revalidate } }
+        : { cache: "no-store" as const }),
     });
 
     clearTimeout(timeoutId);

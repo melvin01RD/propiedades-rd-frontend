@@ -90,6 +90,7 @@ function loginError(error: ApiError | null): string {
   if (error?.status === 401) return "Correo o contraseña incorrectos.";
   if (error?.status === 403) return "Tu cuenta está desactivada.";
   if (error?.status === 422) return "Revisa el formato del correo.";
+  if (error?.status === 429) return "Demasiados intentos. Espera unos minutos y vuelve a probar.";
   return error?.message ?? "No se pudo iniciar sesión.";
 }
 
@@ -98,7 +99,7 @@ function registerError(error: ApiError | null): string {
   if (error?.status === 422) {
     const fields = error.fields ?? [];
     if (fields.includes("email")) return "El correo no es válido.";
-    if (fields.includes("password")) return "La contraseña debe tener al menos 8 caracteres.";
+    if (fields.includes("password")) return "La contraseña debe tener entre 8 y 72 caracteres.";
   }
   return error?.message ?? "No se pudo crear la cuenta.";
 }

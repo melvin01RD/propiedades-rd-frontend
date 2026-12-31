@@ -87,6 +87,16 @@ export function safeRedirect(target: unknown, fallback = "/dashboard"): string {
   }
 }
 
+/**
+ * Pasa la IP del visitante al backend, para que el límite de peticiones sea por
+ * persona. El backend solo la cree si FRONTEND_SECRET coincide en ambos lados.
+ */
+export function visitorHeaders(clientIp: string | null | undefined): Record<string, string> {
+  const secret = process.env.FRONTEND_SECRET;
+  if (!clientIp || !secret) return {};
+  return { "X-Forwarded-For": clientIp, "X-Frontend-Secret": secret };
+}
+
 async function requestRefresh(
   refreshToken: string,
   clientIp?: string | null
@@ -96,7 +106,7 @@ async function requestRefresh(
       method: "POST",
       headers: {
         Cookie: `${REFRESH_COOKIE}=${refreshToken}`,
-        ...(clientIp ? { "X-Forwarded-For": clientIp } : {}),
+        ...visitorHeaders(clientIp),
       },
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),

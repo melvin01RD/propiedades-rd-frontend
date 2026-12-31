@@ -74,6 +74,7 @@ export default function RegisterForm() {
         type="password"
         autoComplete="new-password"
         minLength={8}
+        maxLength={72}
         hint="Mínimo 8 caracteres"
       />
       <SubmitButton label="Crear cuenta" pendingLabel="Creando cuenta…" />
