@@ -17,7 +17,7 @@
  */
 
 import { cookies, headers as requestHeaders } from "next/headers";
-import { API_BASE_URL } from "@/lib/session";
+import { API_BASE_URL, visitorHeaders } from "@/lib/session";
 
 // ─────────────────────────────────────────────
 // Configuración base
@@ -433,8 +433,7 @@ export async function apiFetch<T = unknown>(
   }
 
   // La IP haría una entrada de caché distinta por visitante
-  const clientIp = revalidate ? null : getClientIp();
-  if (clientIp) headers["X-Forwarded-For"] = clientIp;
+  if (!revalidate) Object.assign(headers, visitorHeaders(getClientIp()));
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);

@@ -51,7 +51,7 @@ export default function ProfileForm({ email, isAgent, profile }: ProfileFormProp
               <input {...control("license_number")} maxLength={50} defaultValue={profile?.license_number ?? ""} />
             </FormField>
             <FormField id="bio" label="Sobre ti" className="sm:col-span-2">
-              <textarea {...control("bio")} rows={4} defaultValue={profile?.bio ?? ""} />
+              <textarea {...control("bio")} rows={4} maxLength={2000} defaultValue={profile?.bio ?? ""} />
             </FormField>
           </>
         )}

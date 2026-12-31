@@ -153,7 +153,7 @@ export default function PropertyForm({
             </select>
           </FormField>
           <FormField id="description" label="Descripción" className="sm:col-span-2">
-            <textarea {...control("description")} rows={5} defaultValue={property?.description ?? ""} />
+            <textarea {...control("description")} rows={5} maxLength={10000} defaultValue={property?.description ?? ""} />
           </FormField>
         </div>
       </Section>
