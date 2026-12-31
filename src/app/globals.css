@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  /* El panel no lleva el pie de página del sitio */
+  body:has([data-panel]) > footer {
+    display: none;
+  }
+
+  /* Con una ventana abierta, la página de atrás no se mueve */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;

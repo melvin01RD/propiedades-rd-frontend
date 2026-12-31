@@ -1,0 +1,34 @@
+const PATHS = {
+  bed: ["M3 20v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7", "M5 11V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5", "M3 17h18", "M9 11V9h6v2"],
+  bath: ["M3 12h18v3a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z", "M6 12V5.5A2.5 2.5 0 0 1 11 5v1", "M9 6h4", "M7 19l-1 2", "M17 19l1 2"],
+  area: ["M4 4h16v16H4z", "M4 9h3", "M4 14h3", "M10 20v-3", "M15 20v-3"],
+  car: ["M4 17v-5l2-5.5A2 2 0 0 1 7.9 5h8.2A2 2 0 0 1 18 6.5l2 5.5v5z", "M4 12h16", "M6 17v2", "M18 17v2", "M7.5 14.5h.01", "M16.5 14.5h.01"],
+  calendar: ["M4 6h16v14H4z", "M4 10h16", "M8 3v4", "M16 3v4"],
+  photos: ["M3 7h14v13H3z", "M7 7V4h14v13h-4", "M3 17l4-4 3 3 2-2 5 5"],
+  left: ["M15 5l-7 7 7 7"],
+  right: ["M9 5l7 7-7 7"],
+  close: ["M5 5l14 14", "M19 5L5 19"],
+};
+
+export type IconName = keyof typeof PATHS;
+
+/** Icono decorativo: el texto que lo acompaña dice lo que significa. */
+export default function Icon({ name, size = 18, className }: { name: IconName; size?: number; className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={`shrink-0 ${className ?? ""}`}
+    >
+      {PATHS[name].map((d) => <path key={d} d={d} />)}
+    </svg>
+  );
+}

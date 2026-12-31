@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { PropertyListItem } from "@/lib/api";
-import { formatPrice } from "@/lib/format";
+import { formatArea, formatPrice, plural } from "@/lib/format";
+import Icon from "@/components/ui/Icon";
 import { PROPERTY_TYPE_LABELS } from "@/lib/labels";
 import FavoriteButton from "./FavoriteButton";
 
@@ -73,30 +74,13 @@ export default function PropertyCard({
 
         <div className="flex items-center gap-4 pt-3 border-t border-brand-100 text-xs text-text-secondary">
           {bedrooms !== null && (
-            <span className="flex items-center gap-1">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                <polyline points="9 22 9 12 15 12 15 22" />
-              </svg>
-              {bedrooms} hab
-            </span>
+            <span className="flex items-center gap-1.5"><Icon name="bed" size={15} />{bedrooms} hab.</span>
           )}
           {bathrooms !== null && (
-            <span className="flex items-center gap-1">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 12h16M4 12a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6" />
-              </svg>
-              {bathrooms} baños
-            </span>
+            <span className="flex items-center gap-1.5"><Icon name="bath" size={15} />{bathrooms} {plural(bathrooms, "baño", "baños")}</span>
           )}
           {area_m2 !== null && (
-            <span className="flex items-center gap-1">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <path d="M3 9h18M9 21V9" />
-              </svg>
-              {Number(area_m2).toLocaleString("es-DO")} m²
-            </span>
+            <span className="flex items-center gap-1.5"><Icon name="area" size={15} />{formatArea(area_m2)}</span>
           )}
         </div>
       </div>

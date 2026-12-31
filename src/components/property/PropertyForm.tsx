@@ -146,7 +146,7 @@ export default function PropertyForm({
           </FormField>
           <FormField id="currency" label="Moneda" required error={errors.currency}>
             <select {...control("currency")} required defaultValue={property?.currency ?? "USD"}>
-              <option value="USD">Dólares (USD)</option>
+              <option value="USD">Dólares (US$)</option>
               <option value="DOP">Pesos dominicanos (RD$)</option>
             </select>
           </FormField>

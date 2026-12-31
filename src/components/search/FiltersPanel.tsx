@@ -166,7 +166,7 @@ export default function FiltersPanel({ filters, provinces, initialSectors, ameni
         <Section title="Precio">
           <div className="space-y-2">
             <select name="currency" aria-label="Moneda del precio" defaultValue={filters.currency ?? "USD"} className={INPUT_CLASS}>
-              <option value="USD">En dólares (USD)</option>
+              <option value="USD">En dólares (US$)</option>
               <option value="DOP">En pesos (RD$)</option>
             </select>
             <Range name="price" label="Precio" min={filters.price_min} max={filters.price_max} />

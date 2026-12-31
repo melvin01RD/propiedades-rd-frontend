@@ -8,10 +8,10 @@ import PropertyCard from "@/components/property/PropertyCard";
 import FavoriteButton from "@/components/FavoriteButton";
 import ContactCard from "@/components/property/ContactCard";
 import { cloudinaryUrl } from "@/lib/cloudinary";
-import { formatPrice } from "@/lib/format";
+import { formatArea, formatPrice, plural } from "@/lib/format";
+import Icon from "@/components/ui/Icon";
+import type { IconName } from "@/components/ui/Icon";
 import { AMENITY_CATEGORY_LABELS, OPERATION_LABELS, PROPERTY_TYPE_LABELS, STATUS_LABELS } from "@/lib/labels";
-
-// ─── helpers ────────────────────────────────────────────────────────────────
 
 // ─── metadata ───────────────────────────────────────────────────────────────
 
@@ -88,13 +88,21 @@ export default async function PropertyDetailPage({
     property.country,
   ].filter(Boolean);
 
+  const { bedrooms, bathrooms, area_m2, parking_spots, year_built } = property;
+  const facts: { icon: IconName; value: React.ReactNode; label: string }[] = [];
+  if (bedrooms !== null) facts.push({ icon: "bed", value: bedrooms, label: plural(bedrooms, "habitación", "habitaciones") });
+  if (bathrooms !== null) facts.push({ icon: "bath", value: bathrooms, label: plural(bathrooms, "baño", "baños") });
+  if (area_m2 !== null) facts.push({ icon: "area", value: formatArea(area_m2), label: "" });
+  if (parking_spots) facts.push({ icon: "car", value: parking_spots, label: plural(parking_spots, "parqueo", "parqueos") });
+  if (year_built !== null) facts.push({ icon: "calendar", value: year_built, label: "año de construcción" });
+
   return (
     <div className="bg-surface min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
         {/* Breadcrumb */}
         <nav
           aria-label="Breadcrumb"
-          className="text-xs text-text-secondary mb-6 flex items-center gap-1.5 flex-wrap"
+          className="text-xs text-text-secondary mb-4 flex items-center gap-1.5 flex-wrap"
         >
           <Link href="/" className="hover:text-primary transition-colors">
             Inicio
@@ -115,7 +123,7 @@ export default async function PropertyDetailPage({
         </nav>
 
         {property.can_edit && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 bg-white border border-brand-100 rounded-xl px-4 py-3 text-sm">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 bg-white border border-brand-100 rounded-xl px-4 py-3 text-sm">
             <p className="text-text-secondary">
               Esta propiedad es tuya. Estado:{" "}
               <strong className="text-text-primary">{STATUS_LABELS[property.status]}</strong>
@@ -129,7 +137,7 @@ export default async function PropertyDetailPage({
         )}
 
         {/* A. Gallery */}
-        <div className="mb-8">
+        <div className="mb-6">
           <PropertyGallery images={property.images} title={property.title} />
         </div>
 
@@ -142,7 +150,7 @@ export default async function PropertyDetailPage({
                 {typeLabel}
               </span>
               {/* Title */}
-              <h1 className="font-serif text-4xl text-brand-950 leading-tight mb-3">
+              <h1 className="font-serif text-3xl sm:text-4xl text-brand-950 leading-tight mb-3 break-words">
                 {property.title}
               </h1>
               {/* Price + operation */}
@@ -167,52 +175,16 @@ export default async function PropertyDetailPage({
           </div>
 
           {/* Stats bar */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-5 border-t border-brand-100 text-sm text-text-secondary">
-            {property.bedrooms !== null && (
-              <span className="flex items-center gap-1.5">
-                🛏{" "}
+          <ul className="flex flex-wrap items-center gap-x-7 gap-y-3 pt-5 border-t border-brand-100 text-sm text-text-secondary">
+            {facts.map(({ icon, value, label }) => (
+              <li key={icon} className="flex items-center gap-2">
+                <Icon name={icon} size={20} className="text-primary" />
                 <span>
-                  <strong className="text-text-primary">{property.bedrooms}</strong>{" "}
-                  {property.bedrooms === 1 ? "habitación" : "habitaciones"}
+                  <strong className="text-text-primary">{value}</strong> {label}
                 </span>
-              </span>
-            )}
-            {property.bathrooms !== null && (
-              <span className="flex items-center gap-1.5">
-                🚿{" "}
-                <span>
-                  <strong className="text-text-primary">{property.bathrooms}</strong>{" "}
-                  {property.bathrooms === 1 ? "baño" : "baños"}
-                </span>
-              </span>
-            )}
-            {property.area_m2 !== null && (
-              <span className="flex items-center gap-1.5">
-                📐{" "}
-                <span>
-                  <strong className="text-text-primary">{property.area_m2}</strong> m²
-                </span>
-              </span>
-            )}
-            {property.parking_spots !== null && property.parking_spots > 0 && (
-              <span className="flex items-center gap-1.5">
-                🚗{" "}
-                <span>
-                  <strong className="text-text-primary">{property.parking_spots}</strong>{" "}
-                  {property.parking_spots === 1 ? "parqueo" : "parqueos"}
-                </span>
-              </span>
-            )}
-            {property.year_built !== null && (
-              <span className="flex items-center gap-1.5">
-                🏗{" "}
-                <span>
-                  Construido en{" "}
-                  <strong className="text-text-primary">{property.year_built}</strong>
-                </span>
-              </span>
-            )}
-          </div>
+              </li>
+            ))}
+          </ul>
         </div>
 
         {/* C. Two-column layout */}
@@ -271,28 +243,9 @@ export default async function PropertyDetailPage({
             {/* Location */}
             <section>
               <h2 className="font-serif text-2xl text-brand-950 mb-4">Ubicación</h2>
-              <div className="text-text-secondary space-y-1 mb-4">
+              <div className="text-text-secondary space-y-1">
                 {property.address && <p className="font-medium">{property.address}</p>}
                 <p>{locationParts.join(", ")}</p>
-              </div>
-              {/* Map placeholder */}
-              <div className="bg-brand-50 border border-brand-100 rounded-xl h-48 flex flex-col items-center justify-center gap-2">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="28"
-                  height="28"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#6366F1"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
-                  <line x1="9" y1="3" x2="9" y2="18" />
-                  <line x1="15" y1="6" x2="15" y2="21" />
-                </svg>
-                <p className="text-sm text-text-secondary">Mapa interactivo próximamente</p>
               </div>
             </section>
           </div>
