@@ -81,6 +81,12 @@ const atLeast = (numbers: number[]) => [
   ...numbers.map((n) => ({ value: String(n), label: `${n}+` })),
 ];
 
+const CONDITIONS = [
+  { name: "direct", label: "Trato directo con el propietario" },
+  { name: "furnished", label: "Amueblado" },
+  { name: "maintenance_included", label: "Mantenimiento incluido" },
+] as const;
+
 /** El padre le pone una `key` con los filtros: al navegar, el formulario se reinicia. */
 export default function FiltersPanel({ filters, provinces, initialSectors, amenities }: FiltersPanelProps) {
   const router = useRouter();
@@ -139,7 +145,9 @@ export default function FiltersPanel({ filters, provinces, initialSectors, ameni
         </Section>
 
         <Section title="Tipo de propiedad">
-          <Choices name="property_type" options={toOptions(PROPERTY_TYPE_LABELS, "Todos")} selected={filters.property_type ?? ""} />
+          <select name="property_type" aria-label="Tipo de propiedad" defaultValue={filters.property_type ?? ""} className={INPUT_CLASS}>
+            {toOptions(PROPERTY_TYPE_LABELS, "Todos los tipos").map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+          </select>
         </Section>
 
         <Section title="Ubicación">
@@ -192,6 +200,15 @@ export default function FiltersPanel({ filters, provinces, initialSectors, ameni
 
         <Section title="Área (m²)">
           <Range name="area" label="Área" min={filters.area_min} max={filters.area_max} />
+        </Section>
+
+        <Section title="Condiciones">
+          {CONDITIONS.map(({ name, label }) => (
+            <label key={name} className="flex items-center gap-2.5 py-1 text-sm text-text-primary cursor-pointer">
+              <input type="checkbox" name={name} value="true" defaultChecked={filters[name]} className="w-4 h-4 accent-primary" />
+              {label}
+            </label>
+          ))}
         </Section>
 
         {amenities.length > 0 && (

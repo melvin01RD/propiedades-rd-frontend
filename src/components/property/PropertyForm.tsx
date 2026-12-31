@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import LocationField from "@/components/map/LocationField";
+import type { Currency, OperationType, PropertyType } from "@/lib/api";
 import type { MapPosition } from "@/lib/map";
 import { getSectorsAction, savePropertyAction } from "@/actions/properties";
 import { useFormAction } from "@/hooks/useFormAction";
 import FormError from "@/components/auth/FormError";
 import FormField, { CONTROL_CLASS } from "@/components/ui/FormField";
-import { AMENITY_CATEGORY_LABELS, OPERATION_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/labels";
+import { priceWarning } from "@/lib/format";
+import { AMENITY_CATEGORY_LABELS, OPERATION_LABELS, PROPERTY_TYPE_LABELS, appliesTo } from "@/lib/labels";
 import type {
   AmenitiesByCategoryResponse,
   PropertyResponse,
@@ -80,6 +82,11 @@ export default function PropertyForm({
   const { state, pending, formProps } = useFormAction(savePropertyAction, {});
   const [sectors, setSectors] = useState(initialSectors);
   const [sectorId, setSectorId] = useState(String(property?.sector?.id ?? ""));
+  const [type, setType] = useState<PropertyType>(property?.property_type ?? "apartment");
+  const [maintenance, setMaintenance] = useState(
+    property?.maintenance_included ? "included" : property?.maintenance_fee ? "fee" : ""
+  );
+  const [oddPrice, setOddPrice] = useState<string | null>(null);
   const [provinceId, setProvinceId] = useState(property?.province.id ?? 0);
   const [position, setPosition] = useState<MapPosition | null>(
     property?.latitude != null && property.longitude != null
@@ -99,6 +106,13 @@ export default function PropertyForm({
     target?.scrollIntoView({ block: "center" });
     invalid?.focus({ preventScroll: true });
   }, [state]);
+
+  function checkPrice(event: React.FormEvent<HTMLFormElement>) {
+    const form = new FormData(event.currentTarget);
+    setOddPrice(
+      priceWarning(Number(form.get("price")), form.get("currency") as Currency, form.get("operation_type") as OperationType)
+    );
+  }
 
   function handleProvince(id: number) {
     latestProvince.current = id;
@@ -126,7 +140,7 @@ export default function PropertyForm({
   const hidden = property?.status === "draft" || property?.status === "inactive";
 
   return (
-    <form ref={formRef} {...formProps} className="max-w-3xl flex flex-col gap-6">
+    <form ref={formRef} {...formProps} onChange={checkPrice} className="max-w-3xl flex flex-col gap-6">
       {property && <input type="hidden" name="property_id" value={property.id} />}
       <FormError message={state.error} />
 
@@ -143,13 +157,13 @@ export default function PropertyForm({
             </select>
           </FormField>
           <FormField id="property_type" label="Tipo de propiedad" required error={errors.property_type}>
-            <select {...control("property_type")} required defaultValue={property?.property_type ?? "apartment"}>
+            <select {...control("property_type")} required value={type} onChange={(e) => setType(e.target.value as PropertyType)}>
               {Object.entries(PROPERTY_TYPE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
             </select>
           </FormField>
-          <FormField id="price" label="Precio" required error={errors.price} hint="Sin comas. Si es alquiler, el precio por mes.">
+          <FormField id="price" label="Precio" required error={errors.price} hint="Sin comas. Si es alquiler, el precio por mes." warning={oddPrice}>
             <input {...control("price")} type="number" inputMode="decimal" required min={0.01} max={9999999999999} step={0.01} defaultValue={property ? Number(property.price) : undefined} />
           </FormField>
           <FormField id="currency" label="Moneda" required error={errors.currency}>
@@ -209,11 +223,40 @@ export default function PropertyForm({
 
       <Section title="Características">
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-          {DETAILS.map(({ name, label, min, max, step }) => (
+          {DETAILS.filter(({ name }) => appliesTo(name, type)).map(({ name, label, min, max, step }) => (
             <FormField key={name} id={name} label={label} error={errors[name]}>
               <input {...control(name)} type="number" inputMode="decimal" min={min} max={max} step={step} defaultValue={property?.[name] != null ? Number(property[name]) : undefined} />
             </FormField>
           ))}
+          {appliesTo("furnished", type) && (
+            <FormField id="furnished" label="Amueblado">
+              <select {...control("furnished")} defaultValue={property?.furnished == null ? "" : String(property.furnished)}>
+                <option value="">Sin especificar</option>
+                <option value="true">Sí</option>
+                <option value="false">No</option>
+              </select>
+            </FormField>
+          )}
+          <FormField id="maintenance" label="Mantenimiento">
+            <select {...control("maintenance")} value={maintenance} onChange={(e) => setMaintenance(e.target.value)}>
+              <option value="">Sin especificar</option>
+              <option value="included">Incluido en el precio</option>
+              <option value="fee">Se paga aparte</option>
+            </select>
+          </FormField>
+          {maintenance === "fee" && (
+            <>
+              <FormField id="maintenance_fee" label="Mantenimiento al mes" required error={errors.maintenance_fee}>
+                <input {...control("maintenance_fee")} type="number" inputMode="decimal" required min={0.01} step={0.01} defaultValue={property?.maintenance_fee ? Number(property.maintenance_fee) : undefined} />
+              </FormField>
+              <FormField id="maintenance_currency" label="Moneda del mantenimiento" required>
+                <select {...control("maintenance_currency")} defaultValue={property?.maintenance_currency ?? "DOP"}>
+                  <option value="DOP">Pesos (RD$)</option>
+                  <option value="USD">Dólares (US$)</option>
+                </select>
+              </FormField>
+            </>
+          )}
         </div>
       </Section>
 

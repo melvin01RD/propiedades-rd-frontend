@@ -5,8 +5,28 @@ export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   apartment: "Apartamento",
   house: "Casa",
   villa: "Villa",
-  commercial: "Comercial",
+  penthouse: "Penthouse",
+  townhouse: "Townhouse",
+  room: "Habitación",
+  land: "Terreno",
+  farm: "Finca",
+  commercial: "Local comercial",
+  office: "Oficina",
+  warehouse: "Nave industrial",
+  building: "Edificio",
 };
+
+/** Datos que no aplican a cada tipo. Los mismos de NOT_APPLICABLE en la API. */
+const NOT_APPLICABLE: Partial<Record<PropertyType, string[]>> = {
+  land: ["bedrooms", "bathrooms", "parking_spots", "floors", "year_built", "furnished"],
+  commercial: ["bedrooms"],
+  office: ["bedrooms"],
+  warehouse: ["bedrooms"],
+};
+
+export function appliesTo(field: string, type: PropertyType): boolean {
+  return !NOT_APPLICABLE[type]?.includes(field);
+}
 
 export const OPERATION_LABELS: Record<OperationType, string> = {
   sale: "Venta",

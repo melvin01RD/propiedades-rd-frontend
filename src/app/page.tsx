@@ -6,6 +6,7 @@ const quickSearches = [
   { label: "Apartamentos en venta", href: "/propiedades?property_type=apartment&operation_type=sale" },
   { label: "Casas en venta", href: "/propiedades?property_type=house&operation_type=sale" },
   { label: "Apartamentos en alquiler", href: "/propiedades?property_type=apartment&operation_type=rent" },
+  { label: "Terrenos", href: "/propiedades?property_type=land" },
   { label: "Villas", href: "/propiedades?property_type=villa" },
 ];
 
