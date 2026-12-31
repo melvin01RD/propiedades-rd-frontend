@@ -44,7 +44,7 @@ export default function PropertyGallery({ images, title }: PropertyGalleryProps)
           src={activeUrl}
           alt={title}
           fill
-          priority
+          preload
           sizes="(max-width: 768px) 100vw, 75vw"
           className="object-cover"
         />
@@ -59,11 +59,13 @@ export default function PropertyGallery({ images, title }: PropertyGalleryProps)
       {/* Thumbnails */}
       {sorted.length > 1 && (
         <div className="flex gap-2 overflow-x-auto pb-1">
-          {sorted.map((img) => (
+          {sorted.map((img, index) => (
             <button
               key={img.id}
               type="button"
               onClick={() => setActiveUrl(img.cloudinary_url)}
+              aria-label={`Ver foto ${index + 1}`}
+              aria-pressed={activeUrl === img.cloudinary_url}
               className={`relative shrink-0 w-20 h-14 rounded-lg overflow-hidden border-2 transition-colors ${
                 activeUrl === img.cloudinary_url
                   ? "border-primary"

@@ -153,6 +153,12 @@ export default function PropertyTable({ items }: PropertyTableProps) {
                       >
                         Editar
                       </Link>
+                      <Link
+                        href={`/propiedad/${property.id}/fotos`}
+                        className="px-3 py-1.5 text-xs font-medium border border-brand-100 text-text-secondary rounded-lg hover:border-primary hover:text-primary transition-colors"
+                      >
+                        Fotos
+                      </Link>
 
                       {/* Pausar / Activar / Publicar — form + server action */}
                       {canToggle && (

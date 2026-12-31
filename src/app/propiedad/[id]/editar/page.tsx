@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import PropertyForm from "@/components/property/PropertyForm";
@@ -27,7 +28,16 @@ export default async function EditPropertyPage({ params }: EditPropertyPageProps
   const ready = provinces.data && sectors.data && amenities.data;
 
   return (
-    <DashboardShell user={user} title="Editar propiedad" subtitle={property.title}>
+    <DashboardShell
+      user={user}
+      title="Editar propiedad"
+      subtitle={property.title}
+      action={
+        <Link href={`/propiedad/${property.id}/fotos`} className="shrink-0 px-4 py-2.5 text-sm font-semibold text-primary border border-primary rounded-xl hover:bg-brand-50 transition-colors">
+          Fotos ({property.images.length})
+        </Link>
+      }
+    >
       {ready ? (
         <PropertyForm
           provinces={provinces.data!}

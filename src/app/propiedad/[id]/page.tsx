@@ -7,14 +7,11 @@ import PropertyGallery from "@/components/property/PropertyGallery";
 import PropertyCard from "@/components/property/PropertyCard";
 import FavoriteButton from "@/components/FavoriteButton";
 import ContactCard from "@/components/property/ContactCard";
-import { AMENITY_CATEGORY_LABELS, PROPERTY_TYPE_LABELS, STATUS_LABELS } from "@/lib/labels";
+import { cloudinaryUrl } from "@/lib/cloudinary";
+import { formatPrice } from "@/lib/format";
+import { AMENITY_CATEGORY_LABELS, OPERATION_LABELS, PROPERTY_TYPE_LABELS, STATUS_LABELS } from "@/lib/labels";
 
 // ─── helpers ────────────────────────────────────────────────────────────────
-
-function formatPrice(price: string, currency: "DOP" | "USD"): string {
-  const formatted = new Intl.NumberFormat("es-DO").format(parseFloat(price));
-  return `${currency === "DOP" ? "RD$" : "USD"} ${formatted}`;
-}
 
 // ─── metadata ───────────────────────────────────────────────────────────────
 
@@ -24,9 +21,27 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { data } = await getProperty((await params).id);
+  if (!data) return { title: "Propiedad | PropiedadesRD" };
+
+  // Vista previa al compartir en WhatsApp, Facebook, etc.
+  const price = formatPrice(data.price, data.currency, data.operation_type);
+  const place = [data.sector?.name, data.city].filter(Boolean).join(", ");
+  const summary = `${PROPERTY_TYPE_LABELS[data.property_type]} en ${OPERATION_LABELS[data.operation_type].toLowerCase()} · ${place}`;
+  const cover = data.images[0]?.cloudinary_url;
   return {
-    title: data ? `${data.title} | PropiedadesRD` : "Propiedad | PropiedadesRD",
-    description: data?.description?.slice(0, 160) ?? undefined,
+    title: `${data.title} | PropiedadesRD`,
+    description: data.description?.slice(0, 160) || `${price} · ${summary}`,
+    openGraph: {
+      type: "website",
+      locale: "es_DO",
+      siteName: "PropiedadesRD",
+      title: `${price} · ${data.title}`,
+      description: summary,
+      ...(cover && {
+        images: [{ url: cloudinaryUrl(cover, "c_fill,f_jpg,h_630,q_auto,w_1200"), width: 1200, height: 630, alt: data.title }],
+      }),
+    },
+    twitter: { card: cover ? "summary_large_image" : "summary" },
   };
 }
 
@@ -133,7 +148,7 @@ export default async function PropertyDetailPage({
               {/* Price + operation */}
               <div className="flex items-center gap-3 flex-wrap">
                 <p className="font-bold text-2xl text-primary">
-                  {formatPrice(property.price, property.currency)}
+                  {formatPrice(property.price, property.currency, property.operation_type)}
                 </p>
                 <span
                   className={`text-xs font-medium px-2.5 py-1 rounded-full ${

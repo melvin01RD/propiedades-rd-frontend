@@ -3,12 +3,9 @@ const nextConfig = {
   // Evita que `next dev` cree un AGENTS.md; las guías del proyecto están en CLAUDE.md
   agentRules: false,
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "res.cloudinary.com",
-      },
-    ],
+    // Cloudinary redimensiona y optimiza; ver src/lib/imageLoader.ts
+    loader: "custom",
+    loaderFile: "./src/lib/imageLoader.ts",
   },
 };
 

@@ -136,6 +136,19 @@ export interface PropertyImageEmbed {
   sort_order: number;
 }
 
+/** Permiso firmado para subir una foto directo a Cloudinary */
+export interface ImageTicket {
+  upload_url: string;
+  fields: Record<string, string>;
+}
+
+/** Lo que responde Cloudinary; la API comprueba la firma */
+export interface UploadedImage {
+  public_id: string;
+  version: number;
+  signature: string;
+}
+
 export interface PropertyListItem {
   id: string;
   title: string;

@@ -31,7 +31,7 @@ describe("proxy", () => {
   });
 
   it("exige sesión para editar, no para ver el detalle", async () => {
-    const edit = await visit("/propiedad/abc/editar");
+    const edit = await visit("/propiedad/abc/fotos");
     expect(new URL(edit.headers.get("location")!).pathname).toBe("/login");
     expect((await visit("/propiedad/abc")).headers.get("location")).toBeNull();
   });

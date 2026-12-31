@@ -9,7 +9,7 @@
  *  /alertas        → cualquier usuario autenticado
  *  /favoritos      → cualquier usuario autenticado
  *  /publicar       → redirige a /propiedades/nueva
- *  /propiedad/{id}/editar → cualquier usuario autenticado
+ *  /propiedad/{id}/editar y /fotos → cualquier usuario autenticado
  *
  * ROLES DEL SISTEMA (del OpenAPI):
  *  "agent"  → puede crear/editar propiedades, tiene perfil de agente
@@ -62,8 +62,8 @@ const PROTECTED_ROUTES: ProtectedRoute[] = [
   { path: "/propiedades/nueva", roles: ["agent", "owner", "admin"] }, // solo pueden publicar
 ];
 
-/** /propiedad/{id}/editar: el dueño lo verifica el backend (can_edit) */
-const EDIT_ROUTE = /^\/propiedad\/[^/]+\/editar\/?$/;
+/** /propiedad/{id}/editar y /fotos: el dueño lo verifica el backend (can_edit) */
+const EDIT_ROUTE = /^\/propiedad\/[^/]+\/(editar|fotos)\/?$/;
 
 /** Rutas de auth — redirigir a /dashboard si ya hay sesión */
 const AUTH_ROUTES = ["/login", "/registro"];

@@ -1,19 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { PropertyListItem } from "@/lib/api";
+import { formatPrice } from "@/lib/format";
 import { PROPERTY_TYPE_LABELS } from "@/lib/labels";
 import FavoriteButton from "./FavoriteButton";
-
-function formatPrice(
-  price: string,
-  currency: "DOP" | "USD",
-  operationType: "sale" | "rent"
-): string {
-  const formatted = new Intl.NumberFormat("es-DO").format(parseFloat(price));
-  const currencyLabel = currency === "DOP" ? "RD$" : "USD";
-  const suffix = operationType === "rent" ? "/mes" : "";
-  return `${currencyLabel} ${formatted}${suffix}`;
-}
 
 export default function PropertyCard({
   id,
