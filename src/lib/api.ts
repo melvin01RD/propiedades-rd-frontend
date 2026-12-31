@@ -73,7 +73,9 @@ interface BackendErrorBody {
 
 export type UserRole = "agent" | "owner" | "admin";
 export type OperationType = "sale" | "rent";
-export type PropertyType = "house" | "apartment" | "commercial" | "villa";
+export type PropertyType =
+  | "apartment" | "house" | "villa" | "penthouse" | "townhouse" | "room"
+  | "land" | "farm" | "commercial" | "office" | "warehouse" | "building";
 export type PropertyStatus = "draft" | "active" | "inactive" | "sold" | "rented";
 export type Currency = "DOP" | "USD";
 export type AmenityCategory = "security" | "recreation" | "services" | "exterior";
@@ -163,6 +165,10 @@ export interface PropertyListItem {
   province: ProvinceResponse;
   sector: SectorResponse | null;
   is_featured: boolean;
+  /** La publica su propietario, sin agente */
+  is_direct: boolean;
+  /** Primera vez que se publicó; null en borradores */
+  published_at: string | null;
   cover_image: string | null;
 }
 
@@ -180,6 +186,12 @@ export interface PropertyResponse {
   area_m2: string | null;
   floors: number | null;
   year_built: number | null;
+  /** null: sin especificar */
+  furnished: boolean | null;
+  maintenance_included: boolean;
+  maintenance_fee: string | null;
+  maintenance_currency: Currency;
+  is_direct: boolean;
   country: string;
   city: string;
   address: string | null;
@@ -189,6 +201,7 @@ export interface PropertyResponse {
   sector: SectorResponse | null;
   status: PropertyStatus;
   is_featured: boolean;
+  published_at: string | null;
   images: PropertyImageEmbed[];
   amenities: AmenityResponse[];
 }
@@ -262,6 +275,11 @@ export interface PropertyCreate {
   area_m2?: number | null;
   floors?: number | null;
   year_built?: number | null;
+  furnished?: boolean | null;
+  /** Incluido o con monto, no los dos */
+  maintenance_included?: boolean;
+  maintenance_fee?: number | null;
+  maintenance_currency?: Currency;
   province_id: number;
   sector_id?: number | null;
   city: string;
@@ -296,11 +314,24 @@ export interface PropertyFilters {
   area_min?: number;
   area_max?: number;
   is_featured?: boolean;
+  furnished?: boolean;
+  maintenance_included?: boolean;
+  /** Solo las que publica su propietario */
+  direct?: boolean;
   page?: number;
   limit?: number;
   order_by?: string;
   /** Debe tenerlas todas */
   amenity_slugs?: string[];
+}
+
+// Reportes
+export type ReportReason = "duplicate" | "fake" | "wrong_info" | "unavailable" | "other";
+
+export interface ReportCreate {
+  reason: ReportReason;
+  /** Obligatorio con "other" */
+  details?: string | null;
 }
 
 // Favoritos

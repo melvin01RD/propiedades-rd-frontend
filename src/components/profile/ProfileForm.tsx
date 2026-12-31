@@ -39,7 +39,7 @@ export default function ProfileForm({ email, isAgent, profile }: ProfileFormProp
         <FormField id="last_name" label="Apellido" required error={errors.last_name}>
           <input {...control("last_name")} required maxLength={100} autoComplete="family-name" defaultValue={profile?.last_name} />
         </FormField>
-        <FormField id="phone" label="Teléfono" error={errors.phone} hint="Será público: aparece en tus anuncios para que te llamen o escriban por WhatsApp." className="sm:col-span-2">
+        <FormField id="phone" label="WhatsApp" error={errors.phone} hint="Obligatorio para publicar. Aparece en tus anuncios para que te escriban o te llamen." className="sm:col-span-2">
           <input {...control("phone")} type="tel" maxLength={20} autoComplete="tel" placeholder="809-555-1234" defaultValue={profile?.phone ?? ""} />
         </FormField>
         {isAgent && (

@@ -38,6 +38,19 @@ describe("parsePropertyForm", () => {
     }
   });
 
+  it("un terreno no lleva habitaciones aunque el formulario las mande", () => {
+    const { data } = parsePropertyForm(form({ ...VALID, property_type: "land", bedrooms: "3", furnished: "true", area_m2: "500" }));
+    expect(data).toMatchObject({ bedrooms: null, furnished: null, area_m2: 500 });
+  });
+
+  it("mantenimiento: incluido, con monto o sin especificar", () => {
+    const parse = (values: Record<string, string>) => parsePropertyForm(form({ ...VALID, maintenance_fee: "3500", ...values }));
+    expect(parse({ maintenance: "fee" }).data).toMatchObject({ maintenance_fee: 3500, maintenance_included: false, maintenance_currency: "DOP" });
+    expect(parse({ maintenance: "included" }).data).toMatchObject({ maintenance_fee: null, maintenance_included: true });
+    expect(parse({}).data).toMatchObject({ maintenance_fee: null, maintenance_included: false });
+    expect(parse({ maintenance: "fee", maintenance_fee: "" }).errors).toHaveProperty("maintenance_fee");
+  });
+
   it("acepta 0 habitaciones (estudio)", () => {
     expect(parsePropertyForm(form({ ...VALID, bedrooms: "0" })).data?.bedrooms).toBe(0);
   });

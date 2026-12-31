@@ -57,7 +57,7 @@ export async function deleteImageAction(
 export async function publishPropertyAction(formData: FormData): Promise<void> {
   const id = String(formData.get("property_id"));
   const { error } = await updateProperty(id, { status: "active" });
-  if (error) redirect(`/propiedad/${id}/fotos?error=publicar`);
+  if (error) redirect(`/propiedad/${id}/fotos?error=${error.status === 409 ? "whatsapp" : "publicar"}`);
   revalidatePath("/", "layout");
   redirect("/dashboard/propiedades?guardada=publicada");
 }

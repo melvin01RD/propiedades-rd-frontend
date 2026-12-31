@@ -9,7 +9,9 @@ import FavoriteButton from "@/components/FavoriteButton";
 import ContactCard from "@/components/property/ContactCard";
 import PropertyLocation from "@/components/map/PropertyLocation";
 import { cloudinaryUrl } from "@/lib/cloudinary";
-import { formatArea, formatPrice, plural } from "@/lib/format";
+import ReportButton from "@/components/property/ReportButton";
+import ShareButton from "@/components/property/ShareButton";
+import { daysAgo, formatArea, formatPrice, plural } from "@/lib/format";
 import Icon from "@/components/ui/Icon";
 import type { IconName } from "@/components/ui/Icon";
 import { AMENITY_CATEGORY_LABELS, OPERATION_LABELS, PROPERTY_TYPE_LABELS, STATUS_LABELS } from "@/lib/labels";
@@ -95,6 +97,12 @@ export default async function PropertyDetailPage({
   if (bathrooms !== null) facts.push({ icon: "bath", value: bathrooms, label: plural(bathrooms, "baño", "baños") });
   if (area_m2 !== null) facts.push({ icon: "area", value: formatArea(area_m2), label: "" });
   if (parking_spots) facts.push({ icon: "car", value: parking_spots, label: plural(parking_spots, "parqueo", "parqueos") });
+  if (property.floors) facts.push({ icon: "stairs", value: property.floors, label: plural(property.floors, "nivel", "niveles") });
+  if (property.furnished !== null) facts.push({ icon: "sofa", value: property.furnished ? "Amueblado" : "Sin amueblar", label: "" });
+  if (property.maintenance_included) facts.push({ icon: "wallet", value: "Incluido", label: "el mantenimiento" });
+  if (property.maintenance_fee) {
+    facts.push({ icon: "wallet", value: `${formatPrice(property.maintenance_fee, property.maintenance_currency)}/mes`, label: "de mantenimiento" });
+  }
   if (year_built !== null) facts.push({ icon: "calendar", value: year_built, label: "año de construcción" });
 
   return (
@@ -145,11 +153,16 @@ export default async function PropertyDetailPage({
         {/* B. Property header */}
         <div className="mb-10">
           <div className="flex items-start justify-between gap-4 flex-wrap mb-4">
-            <div className="flex-1 min-w-0">
+            <div className="basis-full sm:basis-0 sm:flex-1 min-w-0">
               {/* Type badge */}
               <span className="inline-block text-xs font-medium bg-primary/10 text-primary px-2.5 py-1 rounded-full mb-3">
                 {typeLabel}
               </span>
+              {property.is_direct && (
+                <span className="inline-block ml-2 text-xs font-medium bg-green-50 text-green-800 px-2.5 py-1 rounded-full mb-3">
+                  Trato directo con el propietario
+                </span>
+              )}
               {/* Title */}
               <h1 className="font-serif text-3xl sm:text-4xl text-brand-950 leading-tight mb-3 break-words">
                 {property.title}
@@ -168,11 +181,16 @@ export default async function PropertyDetailPage({
                 >
                   {property.operation_type === "sale" ? "En venta" : "En alquiler"}
                 </span>
+                {property.published_at && (
+                  <span className="text-sm text-text-secondary">Publicado {daysAgo(property.published_at)}</span>
+                )}
               </div>
             </div>
 
-            {/* Favorite button */}
-            <FavoriteButton propertyId={property.id} title={property.title} />
+            <div className="flex flex-wrap gap-2">
+              <ShareButton title={property.title} path={`/propiedad/${property.id}`} />
+              <FavoriteButton propertyId={property.id} title={property.title} />
+            </div>
           </div>
 
           {/* Stats bar */}
@@ -262,6 +280,9 @@ export default async function PropertyDetailPage({
                 title={property.title}
                 operationType={property.operation_type}
               />
+              {!property.can_edit && (
+                <div className="mt-4 text-center"><ReportButton propertyId={property.id} /></div>
+              )}
             </div>
           </aside>
         </div>
