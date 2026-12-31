@@ -1,14 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { PropertyListItem } from "@/lib/api";
+import { PROPERTY_TYPE_LABELS } from "@/lib/labels";
 import FavoriteButton from "./FavoriteButton";
-
-const PROPERTY_TYPE_LABELS: Record<string, string> = {
-  house: "Casa",
-  apartment: "Apartamento",
-  commercial: "Comercial",
-  villa: "Villa",
-};
 
 function formatPrice(
   price: string,
@@ -35,9 +29,8 @@ export default function PropertyCard({
   cover_image,
   property_type,
 }: PropertyListItem) {
-  const typeLabel = PROPERTY_TYPE_LABELS[property_type] ?? property_type;
+  const typeLabel = PROPERTY_TYPE_LABELS[property_type];
   const operationLabel = operation_type === "sale" ? "venta" : "alquiler";
-  const imageSrc = cover_image ?? `https://picsum.photos/seed/${id}/800/450`;
   const locationLabel = sector ? `${sector.name}, ${province.name}` : province.name;
 
   return (
@@ -47,13 +40,19 @@ export default function PropertyCard({
     >
       {/* Image */}
       <div className="relative aspect-video w-full">
-        <Image
-          src={imageSrc}
-          alt={title}
-          fill
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          className="object-cover"
-        />
+        {cover_image ? (
+          <Image
+            src={cover_image}
+            alt={title}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            className="object-cover"
+          />
+        ) : (
+          <div className="absolute inset-0 bg-brand-50 flex items-center justify-center text-sm text-text-secondary">
+            Sin fotos
+          </div>
+        )}
         <span className="absolute top-3 left-3 bg-primary text-white text-xs font-medium px-2.5 py-1 rounded-full">
           {typeLabel}
         </span>

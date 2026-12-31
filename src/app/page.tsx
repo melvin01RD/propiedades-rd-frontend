@@ -2,15 +2,19 @@ import Link from "next/link";
 import PropertyCard from "@/components/property/PropertyCard";
 import { getProperties } from "@/services/properties";
 
-const stats = [
-  { value: "8,400+", label: "Propiedades activas" },
-  { value: "10", label: "Provincias cubiertas" },
-  { value: "USD 50K", label: "Precio desde" },
-  { value: "Hoy", label: "Última actualización" },
+const quickSearches = [
+  { label: "Apartamentos en venta", href: "/propiedades?property_type=apartment&operation_type=sale" },
+  { label: "Casas en venta", href: "/propiedades?property_type=house&operation_type=sale" },
+  { label: "Apartamentos en alquiler", href: "/propiedades?property_type=apartment&operation_type=rent" },
+  { label: "Villas", href: "/propiedades?property_type=villa" },
 ];
 
 export default async function HomePage() {
-  const { data: featuredData } = await getProperties({ is_featured: true, limit: 6 });
+  const [{ data: featuredData }, { data: allData }] = await Promise.all([
+    getProperties({ is_featured: true, limit: 6 }),
+    getProperties({ limit: 1 }),
+  ]);
+  const total = allData?.total ?? 0;
   const featured = featuredData?.items ?? [];
 
   return (
@@ -23,7 +27,7 @@ export default async function HomePage() {
           <div className="inline-flex items-center gap-2 bg-white border border-brand-100 rounded-full px-4 py-1.5 mb-6 shadow-sm">
             <span className="text-base">🇩🇴</span>
             <span className="text-xs font-medium text-text-secondary">
-              Plataforma inmobiliaria #1 en República Dominicana
+              Compra, vende y alquila en República Dominicana
             </span>
           </div>
 
@@ -35,8 +39,8 @@ export default async function HomePage() {
           </h1>
 
           <p className="mt-5 text-lg text-text-secondary max-w-xl mx-auto leading-relaxed">
-            Miles de propiedades en venta y alquiler en todo el país.
-            Mapas interactivos, filtros avanzados y estimador de precios.
+            Busca por provincia, precio y tipo de propiedad, y contacta directo a
+            quien publica.
           </p>
 
           {/* Search bar */}
@@ -73,32 +77,24 @@ export default async function HomePage() {
 
           {/* Quick tags */}
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {[
-              "Apartamentos en venta",
-              "Casas en alquiler",
-              "Punta Cana",
-              "Santo Domingo",
-              "Santiago",
-            ].map((tag) => (
+            {quickSearches.map((tag) => (
               <Link
-                key={tag}
-                href="/propiedades"
+                key={tag.href}
+                href={tag.href}
                 className="text-xs px-3 py-1.5 bg-white border border-brand-100 rounded-full text-text-secondary hover:border-primary hover:text-primary transition-colors"
               >
-                {tag}
+                {tag.label}
               </Link>
             ))}
           </div>
 
-          {/* Stats row */}
-          <div className="mt-14 flex flex-wrap justify-center gap-x-12 gap-y-6 border-t border-brand-100 pt-10">
-            {stats.map((stat) => (
-              <div key={stat.label} className="text-center">
-                <p className="font-serif text-2xl text-brand-950">{stat.value}</p>
-                <p className="text-xs text-text-secondary mt-1">{stat.label}</p>
-              </div>
-            ))}
-          </div>
+          {/* Total real de propiedades activas */}
+          {total > 0 && (
+            <p className="mt-10 text-sm text-text-secondary">
+              <strong className="text-brand-950">{total.toLocaleString("es-DO")}</strong>{" "}
+              {total === 1 ? "propiedad disponible" : "propiedades disponibles"}
+            </p>
+          )}
         </div>
       </section>
 
@@ -110,9 +106,6 @@ export default async function HomePage() {
               <h2 className="font-serif text-3xl text-brand-950">
                 Propiedades destacadas
               </h2>
-              <p className="text-text-secondary mt-1 text-sm">
-                Selección editorial actualizada cada semana
-              </p>
             </div>
             <Link
               href="/propiedades"

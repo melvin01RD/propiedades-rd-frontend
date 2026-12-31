@@ -280,7 +280,7 @@ export default function DashboardSidebar({ user }: DashboardSidebarProps) {
       {/* ── Mobile: bottom navigation ── */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-brand-100 flex">
         {BOTTOM_NAV_ITEMS.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const isActive = pathname === item.href;
           return (
             <Link
               key={item.href}

@@ -30,6 +30,12 @@ describe("middleware", () => {
     expect(location.searchParams.get("redirect")).toBe("/dashboard?page=2");
   });
 
+  it("exige sesión para editar, no para ver el detalle", async () => {
+    const edit = await visit("/propiedad/abc/editar");
+    expect(new URL(edit.headers.get("location")!).pathname).toBe("/login");
+    expect((await visit("/propiedad/abc")).headers.get("location")).toBeNull();
+  });
+
   it("deja pasar con un token vigente sin llamar al backend", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const response = await visit("/dashboard", { access_token: jwt(600) });

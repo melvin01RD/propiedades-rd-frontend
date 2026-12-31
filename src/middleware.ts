@@ -8,6 +8,8 @@
  *  /propiedades/nueva → solo agente/propietario (no guest)
  *  /alertas        → cualquier usuario autenticado
  *  /favoritos      → cualquier usuario autenticado
+ *  /publicar       → redirige a /propiedades/nueva
+ *  /propiedad/{id}/editar → cualquier usuario autenticado
  *
  * ROLES DEL SISTEMA (del OpenAPI):
  *  "agent"  → puede crear/editar propiedades, tiene perfil de agente
@@ -59,6 +61,9 @@ const PROTECTED_ROUTES: ProtectedRoute[] = [
   { path: "/favoritos" },                                              // cualquier usuario autenticado
   { path: "/propiedades/nueva", roles: ["agent", "owner", "admin"] }, // solo pueden publicar
 ];
+
+/** /propiedad/{id}/editar: el dueño lo verifica el backend (can_edit) */
+const EDIT_ROUTE = /^\/propiedad\/[^/]+\/editar\/?$/;
 
 /** Rutas de auth — redirigir a /dashboard si ya hay sesión */
 const AUTH_ROUTES = ["/login", "/registro"];
@@ -140,9 +145,9 @@ export async function middleware(request: NextRequest) {
     : null;
 
   // 3. Verificar si la ruta está protegida
-  const matchedRoute = PROTECTED_ROUTES.find((route) =>
-    matchesPath(pathname, route.path)
-  );
+  const matchedRoute = EDIT_ROUTE.test(pathname)
+    ? { path: pathname, roles: undefined }
+    : PROTECTED_ROUTES.find((route) => matchesPath(pathname, route.path));
 
   if (matchedRoute) {
     // Sin sesión → login, guardando la ruta de destino

@@ -1,0 +1,37 @@
+import type { UserResponse } from "@/lib/api";
+import DashboardSidebar from "@/app/dashboard/components/DashboardSidebar";
+
+interface DashboardShellProps {
+  user: UserResponse | null;
+  title: string;
+  subtitle?: React.ReactNode;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+/** Marco común del panel: menú lateral, encabezado y contenido */
+export default function DashboardShell({
+  user,
+  title,
+  subtitle,
+  action,
+  children,
+}: DashboardShellProps) {
+  return (
+    <div className="flex h-[calc(100vh-4rem)] overflow-hidden bg-surface">
+      <DashboardSidebar user={user} />
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+        <header className="bg-white border-b border-brand-100 px-6 py-4 flex items-center justify-between gap-4 shrink-0 lg:pl-6 pl-16">
+          <div className="min-w-0">
+            <h1 className="font-serif text-2xl text-brand-950">{title}</h1>
+            {subtitle && <p className="text-sm text-text-secondary mt-0.5">{subtitle}</p>}
+          </div>
+          {action}
+        </header>
+        <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-6 pb-24 lg:pb-6">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

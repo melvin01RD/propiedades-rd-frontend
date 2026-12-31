@@ -1,42 +1,18 @@
 import Link from "next/link";
 import type { MyPropertyListItem, PropertyStatus } from "@/lib/api";
+import { PROPERTY_TYPE_LABELS, STATUS_LABELS } from "@/lib/labels";
 import { togglePropertyStatusAction } from "../actions";
 
 interface PropertyTableProps {
   items: MyPropertyListItem[];
 }
 
-const STATUS_CONFIG: Record<
-  PropertyStatus,
-  { label: string; className: string }
-> = {
-  active: {
-    label: "Activa",
-    className: "bg-[#1D9E75] text-white",
-  },
-  inactive: {
-    label: "Pausada",
-    className: "bg-[#F59E0B] text-white",
-  },
-  draft: {
-    label: "Pendiente",
-    className: "bg-[#4338CA] text-white",
-  },
-  sold: {
-    label: "Vendida",
-    className: "bg-gray-400 text-white",
-  },
-  rented: {
-    label: "Alquilada",
-    className: "bg-gray-400 text-white",
-  },
-};
-
-const PROPERTY_TYPE_LABELS: Record<string, string> = {
-  house: "Casa",
-  apartment: "Apartamento",
-  commercial: "Comercial",
-  villa: "Villa",
+const STATUS_CLASS: Record<PropertyStatus, string> = {
+  active: "bg-[#1D9E75] text-white",
+  inactive: "bg-[#F59E0B] text-white",
+  draft: "bg-[#4338CA] text-white",
+  sold: "bg-gray-400 text-white",
+  rented: "bg-gray-400 text-white",
 };
 
 function formatPrice(price: string, currency: "DOP" | "USD"): string {
@@ -124,9 +100,9 @@ export default function PropertyTable({ items }: PropertyTableProps) {
           </thead>
           <tbody className="divide-y divide-gray-50">
             {items.map((property) => {
-              const status = STATUS_CONFIG[property.status];
+              const isActive = property.status === "active";
               const canToggle =
-                property.status === "active" || property.status === "inactive";
+                property.status !== "sold" && property.status !== "rented";
 
               return (
                 <tr
@@ -145,8 +121,7 @@ export default function PropertyTable({ items }: PropertyTableProps) {
 
                   {/* Tipo */}
                   <td className="py-3.5 px-4 text-text-secondary">
-                    {PROPERTY_TYPE_LABELS[property.property_type] ??
-                      property.property_type}
+                    {PROPERTY_TYPE_LABELS[property.property_type]}
                   </td>
 
                   {/* Precio */}
@@ -157,9 +132,9 @@ export default function PropertyTable({ items }: PropertyTableProps) {
                   {/* Estado */}
                   <td className="py-3.5 px-4">
                     <span
-                      className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-full ${status.className}`}
+                      className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_CLASS[property.status]}`}
                     >
-                      {status.label}
+                      {STATUS_LABELS[property.status]}
                     </span>
                   </td>
 
@@ -179,7 +154,7 @@ export default function PropertyTable({ items }: PropertyTableProps) {
                         Editar
                       </Link>
 
-                      {/* Pausar / Activar — form + server action */}
+                      {/* Pausar / Activar / Publicar — form + server action */}
                       {canToggle && (
                         <form action={togglePropertyStatusAction}>
                           <input
@@ -195,12 +170,12 @@ export default function PropertyTable({ items }: PropertyTableProps) {
                           <button
                             type="submit"
                             className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                              property.status === "active"
+                              isActive
                                 ? "border border-amber-300 text-amber-700 hover:bg-amber-50"
                                 : "border border-green-300 text-green-700 hover:bg-green-50"
                             }`}
                           >
-                            {property.status === "active" ? "Pausar" : "Activar"}
+                            {isActive ? "Pausar" : property.status === "draft" ? "Publicar" : "Activar"}
                           </button>
                         </form>
                       )}
