@@ -1,0 +1,23 @@
+title = "Propiedades RD"
+
+[extend]
+useDefault = true
+
+# Las reglas por defecto no detectan la contraseña dentro de una DATABASE_URL
+[[rules]]
+id = "database-url-password"
+description = "Contraseña en una URL de base de datos o Redis"
+regex = '''(?i)(?:postgres(?:ql)?|mysql|mongodb|rediss?)(?:\+[a-z0-9]+)?://[^\s:/@"']*:([^\s@"'$<{]{8,})@'''
+secretGroup = 1
+keywords = ["://"]
+
+  [[rules.allowlists]]
+  description = "Valores de ejemplo y de prueba"
+  regexTarget = "secret"
+  regexes = ['''^(?:contrasena|password|postgres|clavedb)$''']
+
+[[rules]]
+id = "neon-password"
+description = "Contraseña de Neon"
+regex = '''\bnpg_[A-Za-z0-9]{8,}\b'''
+keywords = ["npg_"]

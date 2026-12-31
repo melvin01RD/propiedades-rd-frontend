@@ -83,7 +83,7 @@ function matchesPath(pathname: string, pattern: string): boolean {
 // Middleware principal
 // ─────────────────────────────────────────────
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   // 1. Saltar archivos estáticos y rutas internas de Next.js

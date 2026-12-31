@@ -10,7 +10,7 @@
  *  POST /auth/logout    → revoca el refresh_token
  *  GET  /auth/me        → usuario autenticado
  *
- * La renovación automática vive en src/middleware.ts, porque los Server
+ * La renovación automática vive en src/proxy.ts, porque los Server
  * Components no pueden escribir cookies.
  */
 
@@ -62,16 +62,18 @@ export interface AuthFormState {
 // Cookies
 // ─────────────────────────────────────────────
 
-function saveSession({ accessToken, refreshToken }: SessionTokens): void {
-  cookies().set(ACCESS_COOKIE, accessToken, cookieOptions(secondsLeft(accessToken)));
+async function saveSession({ accessToken, refreshToken }: SessionTokens): Promise<void> {
+  const store = await cookies();
+  store.set(ACCESS_COOKIE, accessToken, cookieOptions(secondsLeft(accessToken)));
   if (refreshToken) {
-    cookies().set(REFRESH_COOKIE, refreshToken, cookieOptions(REFRESH_MAX_AGE_SECONDS));
+    store.set(REFRESH_COOKIE, refreshToken, cookieOptions(REFRESH_MAX_AGE_SECONDS));
   }
 }
 
-function clearSession(): void {
-  cookies().delete(ACCESS_COOKIE);
-  cookies().delete(REFRESH_COOKIE);
+async function clearSession(): Promise<void> {
+  const store = await cookies();
+  store.delete(ACCESS_COOKIE);
+  store.delete(REFRESH_COOKIE);
 }
 
 function sessionFrom(result: ApiResponse<TokenResponse>): SessionTokens | null {
@@ -119,7 +121,7 @@ export async function login(data: LoginRequest): Promise<AuthResult> {
   const session = sessionFrom(result);
   if (!session) return { success: false, error: loginError(result.error) };
 
-  saveSession(session);
+  await saveSession(session);
   const me = await getMe();
   return { success: true, user: me.data ?? undefined };
 }
@@ -135,7 +137,7 @@ export async function register(data: RegisterRequest): Promise<AuthResult> {
   const session = sessionFrom(result);
   if (!session) return { success: false, error: registerError(result.error) };
 
-  saveSession(session);
+  await saveSession(session);
   const me = await getMe();
   return { success: true, user: me.data ?? undefined };
 }
@@ -145,7 +147,7 @@ function text(formData: FormData, name: string): string {
   return typeof value === "string" ? value : "";
 }
 
-/** Server Action de /login (useFormState) */
+/** Server Action de /login (useActionState) */
 export async function loginAction(
   _previous: AuthFormState,
   formData: FormData
@@ -206,28 +208,28 @@ export async function registerAction(
 
 /** Renovación manual. Solo desde Server Actions o Route Handlers. */
 export async function refreshToken(): Promise<AuthResult> {
-  const current = cookies().get(REFRESH_COOKIE)?.value;
+  const current = (await cookies()).get(REFRESH_COOKIE)?.value;
   const outcome = current ? await refreshSession(current) : { status: "rejected" as const };
 
   if (outcome.status === "ok") {
-    saveSession(outcome.tokens);
+    await saveSession(outcome.tokens);
     return { success: true };
   }
   if (outcome.status === "unavailable") {
     return { success: false, error: "No se pudo conectar con el servidor." };
   }
-  clearSession();
+  await clearSession();
   return { success: false, error: "Sesión expirada. Inicia sesión nuevamente." };
 }
 
 /** Revoca la sesión en el backend (si responde) y borra las cookies siempre. */
 export async function endSession(): Promise<void> {
-  const refresh = cookies().get(REFRESH_COOKIE)?.value;
+  const refresh = (await cookies()).get(REFRESH_COOKIE)?.value;
   await apiFetch("/auth/logout", {
     method: "POST",
     headers: refresh ? { Cookie: `${REFRESH_COOKIE}=${refresh}` } : {},
   });
-  clearSession();
+  await clearSession();
 }
 
 export async function logout(): Promise<void> {

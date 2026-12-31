@@ -1,7 +1,7 @@
 "use client";
 
-import { useFormState } from "react-dom";
 import { saveProfileAction } from "@/actions/profile";
+import { useFormAction } from "@/hooks/useFormAction";
 import FormError from "@/components/auth/FormError";
 import SubmitButton from "@/components/auth/SubmitButton";
 import FormField, { CONTROL_CLASS } from "@/components/ui/FormField";
@@ -14,7 +14,7 @@ interface ProfileFormProps {
 }
 
 export default function ProfileForm({ email, isAgent, profile }: ProfileFormProps) {
-  const [state, action] = useFormState(saveProfileAction, {});
+  const { state, pending, formProps } = useFormAction(saveProfileAction, {});
   const errors = state.fieldErrors ?? {};
   const control = (name: string) => ({
     id: name,
@@ -25,7 +25,7 @@ export default function ProfileForm({ email, isAgent, profile }: ProfileFormProp
   });
 
   return (
-    <form action={action} className="max-w-2xl bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
+    <form {...formProps} className="max-w-2xl bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
       <FormError message={state.error} />
       {state.saved && (
         <p role="status" className="bg-green-50 border border-green-200 text-green-800 text-sm rounded-xl px-4 py-3">
@@ -59,7 +59,7 @@ export default function ProfileForm({ email, isAgent, profile }: ProfileFormProp
           <input id="email" className={CONTROL_CLASS} value={email} disabled readOnly />
         </FormField>
       </div>
-      <SubmitButton label="Guardar perfil" pendingLabel="Guardando…" />
+      <SubmitButton pending={pending} label="Guardar perfil" pendingLabel="Guardando…" />
     </form>
   );
 }

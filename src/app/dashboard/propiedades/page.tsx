@@ -17,7 +17,7 @@ const SAVED_MESSAGES: Record<string, string> = {
 };
 
 interface MyPropertiesPageProps {
-  searchParams: { estado?: string; page?: string; guardada?: string };
+  searchParams: Promise<{ estado?: string; page?: string; guardada?: string }>;
 }
 
 function pageHref(status: PropertyStatus | undefined, page = 1): string {
@@ -29,9 +29,9 @@ function pageHref(status: PropertyStatus | undefined, page = 1): string {
 }
 
 export default async function MyPropertiesPage({ searchParams }: MyPropertiesPageProps) {
-  const { estado, guardada } = searchParams;
+  const { estado, guardada, page: rawPage } = await searchParams;
   const status = estado && estado in STATUS_LABELS ? (estado as PropertyStatus) : undefined;
-  const page = Math.max(1, Math.trunc(Number(searchParams.page)) || 1);
+  const page = Math.max(1, Math.trunc(Number(rawPage)) || 1);
 
   const [user, { data, error }] = await Promise.all([
     getCurrentUser(),

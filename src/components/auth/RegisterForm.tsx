@@ -1,8 +1,8 @@
 "use client";
 
-import { useFormState } from "react-dom";
 import { registerAction } from "@/services/auth";
 import AuthField from "./AuthField";
+import { useFormAction } from "@/hooks/useFormAction";
 import FormError from "./FormError";
 import SubmitButton from "./SubmitButton";
 
@@ -12,10 +12,10 @@ const ROLES = [
 ] as const;
 
 export default function RegisterForm() {
-  const [state, action] = useFormState(registerAction, {});
+  const { state, pending, formProps } = useFormAction(registerAction, {});
   const values = state.values ?? {};
   return (
-    <form action={action} className="space-y-4">
+    <form {...formProps} className="space-y-4">
       <FormError message={state.error} />
 
       <fieldset>
@@ -77,7 +77,7 @@ export default function RegisterForm() {
         maxLength={72}
         hint="Mínimo 8 caracteres"
       />
-      <SubmitButton label="Crear cuenta" pendingLabel="Creando cuenta…" />
+      <SubmitButton pending={pending} label="Crear cuenta" pendingLabel="Creando cuenta…" />
     </form>
   );
 }

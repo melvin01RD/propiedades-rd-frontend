@@ -13,7 +13,7 @@
  *  - access_token  → cookie httpOnly "access_token" (corta duración)
  *  - refresh_token → cookie httpOnly "refresh_token" (copia de la que emite el backend)
  *  - NUNCA tokens en localStorage
- *  - El refresco automático lo hace src/middleware.ts (ver src/lib/session.ts)
+ *  - El refresco automático lo hace src/proxy.ts (ver src/lib/session.ts)
  */
 
 import { cookies, headers as requestHeaders } from "next/headers";
@@ -351,9 +351,9 @@ export type OwnerProfileUpdate = Partial<OwnerProfileCreate>;
 // Solo disponible en Server Components / Route Handlers / Server Actions
 // ─────────────────────────────────────────────
 
-function getServerToken(): string | undefined {
+async function getServerToken(): Promise<string | undefined> {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     return cookieStore.get("access_token")?.value;
   } catch {
     // Client Component — la cookie viaja automáticamente en el header HTTP
@@ -365,9 +365,9 @@ function getServerToken(): string | undefined {
  * IP del visitante. Sin esto el backend ve todas las peticiones con la IP de
  * Next.js y el rate limit se comparte entre todos los usuarios.
  */
-function getClientIp(): string | null {
+async function getClientIp(): Promise<string | null> {
   try {
-    return requestHeaders().get("x-forwarded-for");
+    return (await requestHeaders()).get("x-forwarded-for");
   } catch {
     return null;
   }
@@ -429,14 +429,14 @@ export async function apiFetch<T = unknown>(
   };
 
   if (!isPublic) {
-    const token = getServerToken();
+    const token = await getServerToken();
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
     }
   }
 
   // La IP haría una entrada de caché distinta por visitante
-  if (!revalidate) Object.assign(headers, visitorHeaders(getClientIp()));
+  if (!revalidate) Object.assign(headers, visitorHeaders(await getClientIp()));
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);

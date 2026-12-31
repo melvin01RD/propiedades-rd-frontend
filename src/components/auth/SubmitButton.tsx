@@ -1,14 +1,10 @@
-"use client";
-
-import { useFormStatus } from "react-dom";
-
 interface SubmitButtonProps {
   label: string;
   pendingLabel: string;
+  pending: boolean;
 }
 
-export default function SubmitButton({ label, pendingLabel }: SubmitButtonProps) {
-  const { pending } = useFormStatus();
+export default function SubmitButton({ label, pendingLabel, pending }: SubmitButtonProps) {
   return (
     <button
       type="submit"

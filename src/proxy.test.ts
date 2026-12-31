@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { middleware } from "@/middleware";
+import { proxy } from "@/proxy";
 
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const jwt = (secondsFromNow: number, role = "owner") =>
@@ -8,7 +8,7 @@ const jwt = (secondsFromNow: number, role = "owner") =>
 
 function visit(path: string, cookies: Record<string, string> = {}) {
   const cookie = Object.entries(cookies).map(([k, v]) => `${k}=${v}`).join("; ");
-  return middleware(new NextRequest(`http://localhost:3000${path}`, { headers: { cookie } }));
+  return proxy(new NextRequest(`http://localhost:3000${path}`, { headers: { cookie } }));
 }
 
 function backendRenews(accessToken: string, refreshToken: string) {
@@ -22,7 +22,7 @@ function backendRenews(accessToken: string, refreshToken: string) {
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("middleware", () => {
+describe("proxy", () => {
   it("manda al login sin sesión y conserva el destino", async () => {
     const response = await visit("/dashboard?page=2");
     const location = new URL(response.headers.get("location")!);
