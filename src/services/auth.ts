@@ -1,70 +1,48 @@
+"use server";
+
 /**
  * src/services/auth.ts
- * Servicio de autenticación para PropiedadesRD
+ * Servicio de autenticación. Llama al backend y mantiene las cookies de sesión.
  *
- * ENDPOINTS CUBIERTOS (del OpenAPI):
- *  POST /auth/register  → Registro de usuario (devuelve token directo)
- *  POST /auth/login     → Login con email/password
- *  POST /auth/refresh   → Refresco de access_token via cookie httpOnly
- *  POST /auth/logout    → Invalidar sesión en el backend
- *  GET  /auth/me        → Obtener usuario autenticado
+ *  POST /auth/register  → crea la cuenta y deja la sesión iniciada
+ *  POST /auth/login     → JSON { email, password }
+ *  POST /auth/refresh   → renueva la sesión con la cookie refresh_token
+ *  POST /auth/logout    → revoca el refresh_token
+ *  GET  /auth/me        → usuario autenticado
  *
- * RESPONSABILIDADES DE ESTE SERVICIO:
- *  - Llamar al backend via apiFetch
- *  - Escribir/limpiar la cookie "access_token" en el servidor Next.js
- *  - Devolver datos tipados o errores normalizados
- *
- * NOTA: La escritura de cookies httpOnly SOLO puede hacerse en
- *  Server Actions o Route Handlers — no en Client Components.
- *  Los componentes cliente llaman a los Route Handlers de /app/api/auth/
- *  que internamente usan estas funciones.
+ * La renovación automática vive en src/middleware.ts, porque los Server
+ * Components no pueden escribir cookies.
  */
 
-"use server";
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+import {
+  ACCESS_COOKIE,
+  REFRESH_COOKIE,
+  REFRESH_MAX_AGE_SECONDS,
+  cookieOptions,
+  readRefreshToken,
+  refreshSession,
+  safeRedirect,
+  secondsLeft,
+} from "@/lib/session";
+import type { SessionTokens } from "@/lib/session";
+import { createAgentProfile } from "@/services/agents";
+import { createOwnerProfile } from "@/services/owners";
 import type {
+  ApiError,
+  ApiResponse,
   LoginRequest,
   RegisterRequest,
   TokenResponse,
   UserResponse,
-  ApiResponse,
   UserRole,
 } from "@/lib/api";
 
-// FastAPI usa OAuth2PasswordRequestForm → requiere form-encoded, no JSON
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
 // ─────────────────────────────────────────────
-// Configuración de cookies
-// ─────────────────────────────────────────────
-
-const COOKIE_NAME = "access_token";
-
-/**
- * Duración del access_token en el cliente.
- * Debe coincidir (o ser menor) con el exp del JWT del backend.
- * Ajustar según la configuración de FastAPI.
- */
-const ACCESS_TOKEN_MAX_AGE_SECONDS = 60 * 30; // 30 minutos
-
-function setAccessTokenCookie(token: string): void {
-  cookies().set(COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: ACCESS_TOKEN_MAX_AGE_SECONDS,
-  });
-}
-
-function clearAccessTokenCookie(): void {
-  cookies().delete(COOKIE_NAME);
-}
-
-// ─────────────────────────────────────────────
-// Tipos de retorno del servicio
+// Tipos
 // ─────────────────────────────────────────────
 
 export interface AuthResult {
@@ -73,211 +51,215 @@ export interface AuthResult {
   error?: string;
 }
 
+/** Estado que reciben los formularios de login y registro */
+export interface AuthFormState {
+  error?: string;
+  /** Lo que escribió el usuario, para no vaciar el formulario si hay error */
+  values?: Record<string, string>;
+}
+
 // ─────────────────────────────────────────────
-// register
-// POST /auth/register
-// El backend devuelve el token directamente — el usuario queda logueado al registrarse
+// Cookies
 // ─────────────────────────────────────────────
+
+function saveSession({ accessToken, refreshToken }: SessionTokens): void {
+  cookies().set(ACCESS_COOKIE, accessToken, cookieOptions(secondsLeft(accessToken)));
+  if (refreshToken) {
+    cookies().set(REFRESH_COOKIE, refreshToken, cookieOptions(REFRESH_MAX_AGE_SECONDS));
+  }
+}
+
+function clearSession(): void {
+  cookies().delete(ACCESS_COOKIE);
+  cookies().delete(REFRESH_COOKIE);
+}
+
+function sessionFrom(result: ApiResponse<TokenResponse>): SessionTokens | null {
+  if (!result.data) return null;
+  return {
+    accessToken: result.data.access_token,
+    refreshToken: result.headers ? readRefreshToken(result.headers) : null,
+  };
+}
+
+// ─────────────────────────────────────────────
+// Mensajes para el usuario
+// ─────────────────────────────────────────────
+
+function loginError(error: ApiError | null): string {
+  if (error?.status === 401) return "Correo o contraseña incorrectos.";
+  if (error?.status === 403) return "Tu cuenta está desactivada.";
+  if (error?.status === 422) return "Revisa el formato del correo.";
+  return error?.message ?? "No se pudo iniciar sesión.";
+}
+
+function registerError(error: ApiError | null): string {
+  if (error?.status === 400) return "Ya existe una cuenta con ese correo.";
+  if (error?.status === 422) {
+    const fields = error.fields ?? [];
+    if (fields.includes("email")) return "El correo no es válido.";
+    if (fields.includes("password")) return "La contraseña debe tener al menos 8 caracteres.";
+  }
+  return error?.message ?? "No se pudo crear la cuenta.";
+}
+
+// ─────────────────────────────────────────────
+// Login y registro
+// ─────────────────────────────────────────────
+
+export async function login(data: LoginRequest): Promise<AuthResult> {
+  const result = await apiFetch<TokenResponse>("/auth/login", {
+    method: "POST",
+    body: data,
+    public: true,
+    includeHeaders: true,
+  });
+
+  const session = sessionFrom(result);
+  if (!session) return { success: false, error: loginError(result.error) };
+
+  saveSession(session);
+  const me = await getMe();
+  return { success: true, user: me.data ?? undefined };
+}
 
 export async function register(data: RegisterRequest): Promise<AuthResult> {
   const result = await apiFetch<TokenResponse>("/auth/register", {
     method: "POST",
     body: data,
     public: true,
+    includeHeaders: true,
   });
 
-  if (result.error || !result.data) {
-    return {
-      success: false,
-      error: result.error?.message ?? "No se pudo completar el registro.",
-    };
-  }
+  const session = sessionFrom(result);
+  if (!session) return { success: false, error: registerError(result.error) };
 
-  // Escribir cookie httpOnly con el access_token
-  setAccessTokenCookie(result.data.access_token);
-
-  // Obtener datos del usuario recién registrado
-  const meResult = await getMe();
-
-  return {
-    success: true,
-    user: meResult.data ?? undefined,
-  };
+  saveSession(session);
+  const me = await getMe();
+  return { success: true, user: me.data ?? undefined };
 }
 
-// ─────────────────────────────────────────────
-// login
-// POST /auth/login
-// ─────────────────────────────────────────────
-
-export async function login(data: LoginRequest): Promise<AuthResult> {
-  // FastAPI OAuth2PasswordRequestForm requiere application/x-www-form-urlencoded
-  // con el campo "username" (no "email"). apiFetch siempre envía JSON, por eso
-  // usamos fetch directo aquí.
-  const formData = new URLSearchParams();
-  formData.append("username", data.email);
-  formData.append("password", data.password);
-
-  let rawRes: Response;
-  try {
-    rawRes = await fetch(`${API_BASE_URL}/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formData.toString(),
-    });
-  } catch {
-    return { success: false, error: "No se pudo conectar con el servidor." };
-  }
-
-  if (!rawRes.ok) {
-    const err: { detail?: string } = await rawRes.json().catch(() => ({}));
-    return {
-      success: false,
-      error: err.detail ?? "Credenciales inválidas.",
-    };
-  }
-
-  const tokenData: TokenResponse = await rawRes.json();
-  setAccessTokenCookie(tokenData.access_token);
-
-  // Obtener datos del usuario para devolverlos al componente
-  const meResult = await getMe();
-
-  return {
-    success: true,
-    user: meResult.data ?? undefined,
-  };
+function text(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : "";
 }
 
-// ─────────────────────────────────────────────
-// loginAndRedirect
-// Versión de login para formularios de Server Action que redirigen automáticamente.
-// Uso: action={loginAndRedirect} en <form>
-// ─────────────────────────────────────────────
-
-export async function loginAndRedirect(
+/** Server Action de /login (useFormState) */
+export async function loginAction(
+  _previous: AuthFormState,
   formData: FormData
-): Promise<{ error?: string }> {
-  const email = formData.get("email") as string;
-  const password = formData.get("password") as string;
-  const redirectTo = (formData.get("redirect") as string) || "/dashboard";
+): Promise<AuthFormState> {
+  const email = text(formData, "email").trim();
+  const password = text(formData, "password");
+  const values = { email };
 
   if (!email || !password) {
-    return { error: "Email y contraseña son requeridos." };
+    return { error: "Escribe tu correo y tu contraseña.", values };
   }
 
   const result = await login({ email, password });
+  if (!result.success) return { error: result.error, values };
 
-  if (!result.success) {
-    return { error: result.error };
+  revalidatePath("/", "layout"); // el Navbar cambia según la sesión
+  redirect(safeRedirect(formData.get("redirect")));
+}
+
+/** Server Action de /registro: crea la cuenta y su perfil de publicador */
+export async function registerAction(
+  _previous: AuthFormState,
+  formData: FormData
+): Promise<AuthFormState> {
+  const values = {
+    first_name: text(formData, "first_name").trim(),
+    last_name: text(formData, "last_name").trim(),
+    email: text(formData, "email").trim(),
+    role: text(formData, "role"),
+  };
+  const password = text(formData, "password");
+  const { first_name, last_name, email, role } = values;
+
+  if (role !== "owner" && role !== "agent") {
+    return { error: "Elige si eres propietario o agente.", values };
+  }
+  if (!first_name || !last_name || !email) {
+    return { error: "Completa tu nombre, apellido y correo.", values };
+  }
+  if (password.length < 8) {
+    return { error: "La contraseña debe tener al menos 8 caracteres.", values };
   }
 
-  redirect(redirectTo);
+  const result = await register({ email, password, role });
+  if (!result.success) return { error: result.error, values };
+
+  // Sin perfil, el backend no deja publicar propiedades
+  const createProfile = role === "agent" ? createAgentProfile : createOwnerProfile;
+  const profile = await createProfile({ first_name, last_name });
+
+  revalidatePath("/", "layout");
+  redirect(profile.error ? "/dashboard?perfil=pendiente" : "/dashboard");
 }
 
 // ─────────────────────────────────────────────
-// refreshToken
-// POST /auth/refresh
-// El backend lee el refresh_token desde su propia cookie httpOnly.
-// Solo actualiza el access_token en el cliente.
+// Renovar y cerrar sesión
 // ─────────────────────────────────────────────
 
+/** Renovación manual. Solo desde Server Actions o Route Handlers. */
 export async function refreshToken(): Promise<AuthResult> {
-  const result = await apiFetch<TokenResponse>("/auth/refresh", {
-    method: "POST",
-    // No enviamos body — el backend lee su cookie httpOnly de refresh_token
-    public: true,
-  });
+  const current = cookies().get(REFRESH_COOKIE)?.value;
+  const outcome = current ? await refreshSession(current) : { status: "rejected" as const };
 
-  if (result.error || !result.data) {
-    // Si el refresh falla, la sesión está muerta — limpiar cookie local
-    clearAccessTokenCookie();
-    return {
-      success: false,
-      error: result.error?.message ?? "Sesión expirada. Por favor inicia sesión nuevamente.",
-    };
+  if (outcome.status === "ok") {
+    saveSession(outcome.tokens);
+    return { success: true };
   }
-
-  setAccessTokenCookie(result.data.access_token);
-
-  return { success: true };
+  if (outcome.status === "unavailable") {
+    return { success: false, error: "No se pudo conectar con el servidor." };
+  }
+  clearSession();
+  return { success: false, error: "Sesión expirada. Inicia sesión nuevamente." };
 }
 
-// ─────────────────────────────────────────────
-// logout
-// POST /auth/logout
-// Invalida el token en el backend y limpia la cookie local
-// ─────────────────────────────────────────────
-
-export async function logout(): Promise<void> {
-  // Intentar invalidar en el backend (best-effort — no bloqueamos si falla)
+/** Revoca la sesión en el backend (si responde) y borra las cookies siempre. */
+export async function endSession(): Promise<void> {
+  const refresh = cookies().get(REFRESH_COOKIE)?.value;
   await apiFetch("/auth/logout", {
     method: "POST",
-  }).catch(() => {
-    // Ignorar errores de red en logout — igual limpiamos la cookie
+    headers: refresh ? { Cookie: `${REFRESH_COOKIE}=${refresh}` } : {},
   });
+  clearSession();
+}
 
-  clearAccessTokenCookie();
+export async function logout(): Promise<void> {
+  await endSession();
+  revalidatePath("/", "layout");
   redirect("/login");
 }
 
 // ─────────────────────────────────────────────
-// getMe
-// GET /auth/me
-// Obtener usuario autenticado. Útil en layouts y Server Components.
+// Usuario actual y guards
 // ─────────────────────────────────────────────
 
 export async function getMe(): Promise<ApiResponse<UserResponse>> {
   return apiFetch<UserResponse>("/auth/me");
 }
 
-// ─────────────────────────────────────────────
-// getCurrentUser
-// Wrapper de getMe que devuelve null si no hay sesión (no lanza error).
-// Uso en layouts: const user = await getCurrentUser()
-// ─────────────────────────────────────────────
-
+/** Devuelve null si no hay sesión. */
 export async function getCurrentUser(): Promise<UserResponse | null> {
-  const result = await getMe();
-
-  if (result.error || !result.data) {
-    return null;
-  }
-
-  return result.data;
+  return (await getMe()).data;
 }
 
-// ─────────────────────────────────────────────
-// requireAuth
-// Guard para Server Components y Server Actions.
-// Si no hay sesión válida, redirige al login.
-// Uso: const user = await requireAuth()
-// ─────────────────────────────────────────────
-
+/** Redirige al login si no hay sesión válida. */
 export async function requireAuth(): Promise<UserResponse> {
   const user = await getCurrentUser();
-
-  if (!user) {
-    redirect("/login");
-  }
-
+  if (!user) redirect("/login");
   return user;
 }
 
-// ─────────────────────────────────────────────
-// requireRole
-// Guard para páginas restringidas por rol.
-// Uso: const user = await requireRole("agent")
-// ─────────────────────────────────────────────
-
+/** Uso: const user = await requireRole("agent") */
 export async function requireRole(
   ...allowedRoles: UserRole[]
 ): Promise<UserResponse> {
   const user = await requireAuth();
-
-  if (!allowedRoles.includes(user.role)) {
-    redirect("/unauthorized");
-  }
-
+  if (!allowedRoles.includes(user.role)) redirect("/unauthorized");
   return user;
 }

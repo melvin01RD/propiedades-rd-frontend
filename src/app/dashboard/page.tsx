@@ -5,7 +5,11 @@ import DashboardSidebar from "./components/DashboardSidebar";
 import KPICard from "./components/KPICard";
 import PropertyTable from "./components/PropertyTable";
 
-export default async function DashboardPage() {
+interface DashboardPageProps {
+  searchParams: { perfil?: string };
+}
+
+export default async function DashboardPage({ searchParams }: DashboardPageProps) {
   // Parallel fetch: user data + property listing
   const [user, propertiesResult] = await Promise.all([
     getCurrentUser(),
@@ -15,12 +19,13 @@ export default async function DashboardPage() {
   const propertyData = propertiesResult.data;
   const items = propertyData?.items ?? [];
 
-  // KPI counts — derived from current page items
+  // KPI counts — sobre todas las propiedades, no solo la página actual
+  const counts = propertyData?.status_counts;
   const kpi = {
     total: propertyData?.total ?? 0,
-    active: items.filter((p) => p.status === "active").length,
-    paused: items.filter((p) => p.status === "inactive").length,
-    pending: items.filter((p) => p.status === "draft").length,
+    active: counts?.active ?? 0,
+    paused: counts?.inactive ?? 0,
+    pending: counts?.draft ?? 0,
   };
 
   const greeting = user?.email
@@ -69,6 +74,16 @@ export default async function DashboardPage() {
 
         {/* ── Scrollable body ── */}
         <main className="flex-1 overflow-y-auto px-6 py-6 space-y-6 pb-24 lg:pb-6">
+          {searchParams.perfil === "pendiente" && (
+            <p
+              role="alert"
+              className="bg-amber-50 border border-amber-200 text-amber-900 text-sm rounded-xl px-4 py-3"
+            >
+              Tu cuenta está lista, pero no pudimos guardar tu nombre. Sin ese
+              dato todavía no podrás publicar propiedades.
+            </p>
+          )}
+
           {/* A. KPI cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <KPICard

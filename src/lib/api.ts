@@ -11,19 +11,17 @@
  *
  * ARQUITECTURA DE TOKENS:
  *  - access_token  → cookie httpOnly "access_token" (corta duración)
- *  - refresh_token → cookie httpOnly "refresh_token" (gestionada por el backend)
+ *  - refresh_token → cookie httpOnly "refresh_token" (copia de la que emite el backend)
  *  - NUNCA tokens en localStorage
- *  - El refresco se hace llamando POST /auth/refresh (el backend lee su propia cookie)
+ *  - El refresco automático lo hace src/middleware.ts (ver src/lib/session.ts)
  */
 
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
+import { API_BASE_URL } from "@/lib/session";
 
 // ─────────────────────────────────────────────
 // Configuración base
 // ─────────────────────────────────────────────
-
-/** Sin prefijo /api/v1 — el OpenAPI confirma rutas directas */
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -40,24 +38,31 @@ export interface ApiRequestOptions {
   /** Si true, no adjunta Authorization header (login, registro, catálogos públicos) */
   public?: boolean;
   timeout?: number;
+  /** Si true, incluye los headers de la respuesta (para leer Set-Cookie en auth) */
+  includeHeaders?: boolean;
 }
 
 export interface ApiResponse<T = unknown> {
   data: T | null;
   error: ApiError | null;
   status: number;
+  headers?: Headers;
 }
 
 export interface ApiError {
   message: string;
   status: number;
-  detail?: string | ValidationErrorItem[] | Record<string, unknown>;
+  /** Campos rechazados por validación (422), ej: ["email"] */
+  fields?: string[];
 }
 
-export interface ValidationErrorItem {
-  loc: (string | number)[];
-  msg: string;
-  type: string;
+/** Formato de error del backend (src/api/middleware/error_handler.py) */
+interface BackendErrorBody {
+  error?: {
+    code: number;
+    message: string;
+    details?: { field: string; message: string }[];
+  };
 }
 
 // ─────────────────────────────────────────────
@@ -188,6 +193,8 @@ export interface MyPropertyListItem extends PropertyListItem {
 
 export interface MyPropertyPageResponse extends Omit<PropertyPageResponse, "items"> {
   items: MyPropertyListItem[];
+  /** Conteo sobre todas las propiedades del usuario, no solo la página */
+  status_counts: Record<PropertyStatus, number>;
 }
 
 export interface PropertyCreate {
@@ -334,12 +341,24 @@ function getServerToken(): string | undefined {
   }
 }
 
+/**
+ * IP del visitante. Sin esto el backend ve todas las peticiones con la IP de
+ * Next.js y el rate limit se comparte entre todos los usuarios.
+ */
+function getClientIp(): string | null {
+  try {
+    return requestHeaders().get("x-forwarded-for");
+  } catch {
+    return null;
+  }
+}
+
 // ─────────────────────────────────────────────
-// Helper: normalizar errores de FastAPI
-// { detail: string } | { detail: ValidationErrorItem[] }
+// Helper: normalizar errores del backend
+// { error: { code, message, details? } }
 // ─────────────────────────────────────────────
 
-async function parseError(response: Response): Promise<ApiError> {
+export async function parseError(response: Response): Promise<ApiError> {
   const status = response.status;
 
   const defaultMessages: Record<number, string> = {
@@ -354,33 +373,15 @@ async function parseError(response: Response): Promise<ApiError> {
     503: "Servicio no disponible temporalmente.",
   };
 
-  let detail: ApiError["detail"];
-  let message = defaultMessages[status] ?? "Ocurrió un error inesperado.";
+  const fallback = defaultMessages[status] ?? "Ocurrió un error inesperado.";
+  const body: BackendErrorBody | null = await response.json().catch(() => null);
+  const fields = body?.error?.details?.map((d) => d.field);
 
-  try {
-    const json = await response.json();
+  // En estos casos el backend responde con texto genérico en inglés
+  const useFallback = status === 422 || status === 429 || status >= 500;
+  const message = (!useFallback && body?.error?.message) || fallback;
 
-    if (json?.detail) {
-      if (typeof json.detail === "string") {
-        message = json.detail;
-        detail = json.detail;
-      } else if (Array.isArray(json.detail)) {
-        // Errores Pydantic — remover "body." del loc para mensajes más limpios
-        const items = json.detail as ValidationErrorItem[];
-        message = items
-          .map((e) => {
-            const field = e.loc?.slice(1).join(".") ?? "";
-            return field ? `${field}: ${e.msg}` : e.msg;
-          })
-          .join(" | ");
-        detail = items;
-      }
-    }
-  } catch {
-    // Body no es JSON
-  }
-
-  return { message, status, detail };
+  return { message, status, ...(fields?.length ? { fields } : {}) };
 }
 
 // ─────────────────────────────────────────────
@@ -395,6 +396,7 @@ export async function apiFetch<T = unknown>(
     method = "GET",
     body,
     headers: extraHeaders = {},
+    includeHeaders = false,
     public: isPublic = false,
     timeout = DEFAULT_TIMEOUT_MS,
   } = options;
@@ -412,6 +414,9 @@ export async function apiFetch<T = unknown>(
     }
   }
 
+  const clientIp = getClientIp();
+  if (clientIp) headers["X-Forwarded-For"] = clientIp;
+
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
 
@@ -423,18 +428,20 @@ export async function apiFetch<T = unknown>(
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
-      cache: method === "GET" ? "default" : "no-store",
+      // Una respuesta personalizada nunca debe quedar en la caché compartida
+      cache: method === "GET" && !headers["Authorization"] ? "default" : "no-store",
     });
 
     clearTimeout(timeoutId);
 
     if (response.ok) {
+      const extra = includeHeaders ? { headers: response.headers } : {};
       if (response.status === 204) {
-        return { data: null, error: null, status: 204 };
+        return { data: null, error: null, status: 204, ...extra };
       }
       try {
         const data: T = await response.json();
-        return { data, error: null, status: response.status };
+        return { data, error: null, status: response.status, ...extra };
       } catch {
         return { data: null, error: null, status: response.status };
       }
