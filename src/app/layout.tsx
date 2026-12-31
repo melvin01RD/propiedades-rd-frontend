@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Serif_Display, DM_Sans } from "next/font/google";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const dmSerifDisplay = DM_Serif_Display({
@@ -16,6 +17,7 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Propiedades RD",
   description: "Plataforma inmobiliaria para República Dominicana",
 };

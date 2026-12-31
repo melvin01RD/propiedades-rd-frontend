@@ -2,7 +2,7 @@
  * Convierte y valida el formulario de propiedad.
  * Los límites son los mismos de PropertyCreate en el backend.
  */
-import { OPERATION_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/labels";
+import { OPERATION_LABELS, PROPERTY_TYPE_LABELS, appliesTo } from "@/lib/labels";
 import type { Currency, OperationType, PropertyCreate, PropertyType } from "@/lib/api";
 
 export type FieldErrors = Record<string, string>;
@@ -79,10 +79,15 @@ export function parsePropertyForm(form: FormData): ParsedPropertyForm {
 
   const numbers: Record<string, number | null> = {};
   for (const [name, rule] of Object.entries(OPTIONAL_NUMBERS)) {
-    const raw = text(name);
+    const raw = appliesTo(name, propertyType as PropertyType) ? text(name) : "";
     numbers[name] = raw === "" ? null : readNumber(raw, rule);
     if (raw !== "" && numbers[name] === null) errors[name] = rule.message;
   }
+
+  const maintenance = text("maintenance"); // "", "included" o "fee"
+  const fee = maintenance === "fee" ? readNumber(text("maintenance_fee"), PRICE_RULE) : null;
+  if (maintenance === "fee" && fee === null) errors.maintenance_fee = "Escribe cuánto se paga al mes.";
+  const furnished = appliesTo("furnished", propertyType as PropertyType) ? text("furnished") : "";
 
   // Sin pin llegan vacíos. La API valida que el punto esté en el país.
   const latitude = text("latitude");
@@ -101,6 +106,10 @@ export function parsePropertyForm(form: FormData): ParsedPropertyForm {
       price: price as number,
       currency: currency as Currency,
       ...numbers,
+      furnished: furnished === "" ? null : furnished === "true",
+      maintenance_included: maintenance === "included",
+      maintenance_fee: fee,
+      maintenance_currency: text("maintenance_currency") === "USD" ? "USD" : "DOP",
       province_id: provinceId,
       sector_id: Number(text("sector_id")) || null,
       city,

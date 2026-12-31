@@ -19,6 +19,7 @@ export default function PropertyCard({
   area_m2,
   cover_image,
   property_type,
+  is_direct,
 }: PropertyListItem) {
   const typeLabel = PROPERTY_TYPE_LABELS[property_type];
   const operationLabel = operation_type === "sale" ? "venta" : "alquiler";
@@ -66,6 +67,11 @@ export default function PropertyCard({
         >
           En {operationLabel}
         </span>
+        {is_direct && (
+          <span className="inline-block ml-1.5 text-xs font-medium px-2 py-0.5 rounded-full mb-2 bg-green-50 text-green-800">
+            Trato directo
+          </span>
+        )}
 
         <h3 className="text-sm font-semibold text-text-primary line-clamp-2 mb-1">
           {title}

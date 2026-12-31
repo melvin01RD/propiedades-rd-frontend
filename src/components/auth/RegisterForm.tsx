@@ -69,6 +69,17 @@ export default function RegisterForm() {
         defaultValue={values.email}
       />
       <AuthField
+        name="phone"
+        label="WhatsApp (opcional)"
+        type="tel"
+        autoComplete="tel"
+        required={false}
+        maxLength={20}
+        placeholder="809-555-1234"
+        hint="Lo necesitas para publicar. Aparecerá en tus anuncios."
+        defaultValue={values.phone}
+      />
+      <AuthField
         name="password"
         label="Contraseña"
         type="password"

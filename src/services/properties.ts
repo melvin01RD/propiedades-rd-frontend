@@ -14,6 +14,8 @@ import type {
   PropertyUpdate,
   PropertyFilters,
   PropertyMapResponse,
+  SitemapData,
+  ZoneCount,
   PropertyDetailResponse,
   PropertyStatus,
 } from "@/lib/api";
@@ -90,4 +92,15 @@ export async function getMyProperties(
   if (filters.page) params.set("page", String(filters.page));
   const query = params.toString();
   return apiFetch<MyPropertyPageResponse>(`/properties/mine${query ? `?${query}` : ""}`);
+}
+
+// Se renuevan solos cada 5 minutos, y al publicar o pausar (revalidatePath)
+const PUBLIC_COUNTS = { public: true, revalidate: 300 };
+
+export const getZones = cache(
+  async (): Promise<ApiResponse<ZoneCount[]>> => apiFetch<ZoneCount[]>("/properties/zones", PUBLIC_COUNTS)
+);
+
+export async function getSitemapData(): Promise<ApiResponse<SitemapData>> {
+  return apiFetch<SitemapData>("/properties/sitemap", PUBLIC_COUNTS);
 }
