@@ -42,6 +42,10 @@ Todos estos endpoints están implementados y listos para consumir:
 POST   /auth/register
 POST   /auth/login
 POST   /auth/refresh
+POST   /auth/forgot-password
+POST   /auth/reset-password
+POST   /auth/verify-email
+POST   /auth/resend-verification
 
 # Propiedades
 GET    /properties
@@ -58,6 +62,11 @@ GET    /properties/search?city=&min_price=&max_price=&bedrooms=&type=&operation=
 GET    /favorites
 POST   /favorites/{property_id}
 DELETE /favorites/{property_id}
+GET    /alerts
+POST   /alerts
+PUT    /alerts/{id}
+DELETE /alerts/{id}
+POST   /alerts/unsubscribe
 ```
 
 ---

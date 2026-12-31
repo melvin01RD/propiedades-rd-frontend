@@ -36,3 +36,8 @@ export async function deleteAlert(
 ): Promise<ApiResponse<null>> {
   return apiFetch<null>(`/alerts/${id}`, { method: "DELETE" });
 }
+
+/** Pausa todas las alertas de la persona, con el enlace de un correo y sin sesión */
+export async function unsubscribeAlerts(token: string): Promise<ApiResponse<null>> {
+  return apiFetch<null>("/alerts/unsubscribe", { method: "POST", body: { token }, public: true });
+}

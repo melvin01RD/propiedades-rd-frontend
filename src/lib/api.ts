@@ -89,6 +89,7 @@ export interface UserResponse {
   email: string;
   role: UserRole;
   is_active: boolean;
+  email_verified: boolean;
 }
 
 export interface LoginRequest {
@@ -312,22 +313,16 @@ export interface FavoriteResponse {
 }
 
 // Alertas
-export interface AlertFilters {
-  operation_type?: OperationType;
-  property_type?: PropertyType;
-  price_min?: number;
-  price_max?: number;
-  province_id?: number;
-  sector_id?: number;
-  bedrooms_min?: number;
-  bathrooms_min?: number;
-  amenity_slugs?: string[];
-}
+/** Los filtros de búsqueda, sin orden ni página */
+export type AlertFilters = Omit<
+  PropertyFilters,
+  "page" | "limit" | "order_by" | "is_featured" | "parking_spots_min"
+>;
 
 export interface AlertResponse {
   id: string;
   name: string | null;
-  filters: Record<string, unknown>;
+  filters: AlertFilters;
   is_active: boolean;
   last_triggered_at: string | null;
   created_at: string;

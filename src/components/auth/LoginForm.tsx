@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { loginAction } from "@/services/auth";
 import AuthField from "./AuthField";
 import { useFormAction } from "@/hooks/useFormAction";
@@ -29,6 +30,9 @@ export default function LoginForm({ redirectTo }: LoginFormProps) {
         type="password"
         autoComplete="current-password"
       />
+      <p className="text-right text-sm">
+        <Link href="/recuperar" className="font-medium text-primary hover:text-primary-dark">¿Olvidaste tu contraseña?</Link>
+      </p>
       <SubmitButton pending={pending} label="Iniciar sesión" pendingLabel="Entrando…" />
     </form>
   );

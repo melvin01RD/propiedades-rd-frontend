@@ -5,6 +5,7 @@ import PropertyGrid from "@/components/property/PropertyGrid";
 import FiltersPanel from "@/components/search/FiltersPanel";
 import Pagination from "@/components/search/Pagination";
 import ResultsView from "@/components/search/ResultsView";
+import Icon from "@/components/ui/Icon";
 import SortSelect from "@/components/search/SortSelect";
 import { MAP_ENABLED } from "@/lib/map";
 import { countFilters, parseFilters, searchHref } from "@/lib/search";
@@ -64,7 +65,16 @@ export default async function PropertiesPage({ searchParams }: PropertiesPagePro
               </p>
             )}
           </div>
-          {total > 1 && <SortSelect filters={filters} />}
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={searchHref(filters, { order_by: undefined }).replace("/propiedades", "/alertas/nueva")}
+              className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-primary bg-white border border-primary rounded-lg hover:bg-brand-50 transition-colors"
+            >
+              <Icon name="bell" size={16} />
+              Crear alerta
+            </Link>
+            {total > 1 && <SortSelect filters={filters} />}
+          </div>
         </div>
 
         {error ? (

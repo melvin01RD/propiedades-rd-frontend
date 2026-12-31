@@ -246,9 +246,11 @@ export async function getMe(): Promise<ApiResponse<UserResponse>> {
   return apiFetch<UserResponse>("/auth/me");
 }
 
-/** Devuelve null si no hay sesión. */
+/** Devuelve null si no hay sesión. Si la API la rechazó, lleva a cerrarla. */
 export async function getCurrentUser(): Promise<UserResponse | null> {
-  return (await getMe()).data;
+  const { data, status } = await getMe();
+  if (status === 401 && (await cookies()).has(ACCESS_COOKIE)) redirect("/api/auth/expired");
+  return data;
 }
 
 /** Redirige al login si no hay sesión válida. */

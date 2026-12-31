@@ -61,6 +61,12 @@ export function parseFilters(params: RawSearchParams): PropertyFilters {
   };
 }
 
+/** Lo mismo a partir del texto de la URL, sin el "?" */
+export function fromQuery(query: string): PropertyFilters {
+  const search = new URLSearchParams(query);
+  return parseFilters(Object.fromEntries([...search.keys()].map((key) => [key, search.getAll(key)])));
+}
+
 /** Al cambiar cualquier filtro se vuelve a la página 1, salvo que se indique otra. */
 export function searchHref(filters: PropertyFilters, changes: PropertyFilters = {}): string {
   const merged = { ...filters, page: undefined, ...changes };
