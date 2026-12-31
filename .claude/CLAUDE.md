@@ -45,6 +45,7 @@ POST   /auth/refresh
 
 # Propiedades
 GET    /properties
+GET    /properties/map            (mismos filtros; puntos del mapa)
 GET    /properties/{id}
 POST   /properties
 PUT    /properties/{id}

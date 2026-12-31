@@ -182,6 +182,8 @@ export interface PropertyResponse {
   country: string;
   city: string;
   address: string | null;
+  latitude: number | null;
+  longitude: number | null;
   province: ProvinceResponse;
   sector: SectorResponse | null;
   status: PropertyStatus;
@@ -214,6 +216,26 @@ export interface PropertyPageResponse {
   has_prev: boolean;
 }
 
+export interface PropertyMapPoint {
+  id: string;
+  title: string;
+  property_type: PropertyType;
+  operation_type: OperationType;
+  price: string;
+  currency: Currency;
+  latitude: number;
+  longitude: number;
+  cover_image: string | null;
+}
+
+/** GET /properties/map */
+export interface PropertyMapResponse {
+  /** Hasta 500; total puede ser mayor */
+  items: PropertyMapPoint[];
+  total: number;
+  without_location: number;
+}
+
 /** Listado enriquecido para el dashboard del agente (incluye status y fecha) */
 export interface MyPropertyListItem extends PropertyListItem {
   status: PropertyStatus;
@@ -243,6 +265,9 @@ export interface PropertyCreate {
   sector_id?: number | null;
   city: string;
   address?: string | null;
+  /** Punto en el mapa: van las dos o ninguna */
+  latitude?: number | null;
+  longitude?: number | null;
   amenity_ids?: number[];
   /** Por defecto queda como borrador */
   status?: PropertyStatus;
@@ -262,6 +287,8 @@ export interface PropertyFilters {
   currency?: Currency;
   province_id?: number;
   sector_id?: number;
+  /** Zona del mapa: "oeste,sur,este,norte" */
+  bbox?: string;
   bedrooms_min?: number;
   bathrooms_min?: number;
   parking_spots_min?: number;

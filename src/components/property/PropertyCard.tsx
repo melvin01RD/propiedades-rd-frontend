@@ -27,6 +27,7 @@ export default function PropertyCard({
   return (
     <Link
       href={`/propiedad/${id}`}
+      data-property-id={id}
       className="group block border border-brand-100 rounded-2xl overflow-hidden bg-white hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
     >
       {/* Image */}

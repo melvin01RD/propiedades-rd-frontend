@@ -84,6 +84,11 @@ export function parsePropertyForm(form: FormData): ParsedPropertyForm {
     if (raw !== "" && numbers[name] === null) errors[name] = rule.message;
   }
 
+  // Sin pin llegan vacíos. La API valida que el punto esté en el país.
+  const latitude = text("latitude");
+  const longitude = text("longitude");
+  const hasPin = latitude !== "" && longitude !== "";
+
   if (Object.keys(errors).length > 0) return { data: null, errors };
 
   return {
@@ -100,6 +105,8 @@ export function parsePropertyForm(form: FormData): ParsedPropertyForm {
       sector_id: Number(text("sector_id")) || null,
       city,
       address: address || null,
+      latitude: hasPin ? Number(latitude) : null,
+      longitude: hasPin ? Number(longitude) : null,
       amenity_ids: form.getAll("amenity_ids").map(Number).filter(Number.isInteger),
     },
   };

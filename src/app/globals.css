@@ -8,6 +8,13 @@
     display: none;
   }
 
+  /* La búsqueda ocupa toda la ventana en escritorio, con sus propias barras */
+  @media (min-width: 1024px) {
+    body:has([data-search]) > footer {
+      display: none;
+    }
+  }
+
   /* Con una ventana abierta, la página de atrás no se mueve */
   html:has(dialog[open]) {
     overflow: hidden;
