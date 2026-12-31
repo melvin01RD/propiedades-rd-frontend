@@ -8,6 +8,7 @@
  *  /propiedades/nueva → solo agente/propietario (no guest)
  *  /alertas        → cualquier usuario autenticado
  *  /favoritos      → cualquier usuario autenticado
+ *  /admin          → solo administradores
  *  /publicar       → redirige a /propiedades/nueva
  *  /propiedad/{id}/editar y /fotos → cualquier usuario autenticado
  *
@@ -59,6 +60,7 @@ const PROTECTED_ROUTES: ProtectedRoute[] = [
   { path: "/perfil" },                                                 // cualquier usuario autenticado
   { path: "/alertas" },                                                // cualquier usuario autenticado
   { path: "/favoritos" },                                              // cualquier usuario autenticado
+  { path: "/admin", roles: ["admin"] },
   { path: "/propiedades/nueva", roles: ["agent", "owner", "admin"] }, // solo pueden publicar
 ];
 

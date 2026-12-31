@@ -6,6 +6,7 @@ import type { AmenityCategory } from "@/lib/api";
 import PropertyGallery from "@/components/property/PropertyGallery";
 import PropertyCard from "@/components/property/PropertyCard";
 import FavoriteButton from "@/components/FavoriteButton";
+import LoanCalculator from "@/components/property/LoanCalculator";
 import ContactCard from "@/components/property/ContactCard";
 import PropertyLocation from "@/components/map/PropertyLocation";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
@@ -141,6 +142,11 @@ export default async function PropertyDetailPage({
         <Breadcrumbs items={crumbs} />
         <JsonLd data={listing} />
 
+        {property.suspension_reason && (
+          <p role="alert" className="mb-4 px-4 py-3 text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl break-words">
+            <strong>Este anuncio está suspendido y nadie más puede verlo.</strong> Motivo: {property.suspension_reason}
+          </p>
+        )}
         {property.can_edit && (
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 bg-white border border-brand-100 rounded-xl px-4 py-3 text-sm">
             <p className="text-text-secondary">
@@ -171,6 +177,12 @@ export default async function PropertyDetailPage({
               {property.is_direct && (
                 <span className="inline-block ml-2 text-xs font-medium bg-green-50 text-green-800 px-2.5 py-1 rounded-full mb-3">
                   Trato directo con el propietario
+                </span>
+              )}
+              {property.documents_reviewed && (
+                <span className="inline-flex items-center gap-1 ml-2 mb-3 px-2.5 py-1 text-xs font-medium text-brand-700 bg-brand-50 rounded-full">
+                  <Icon name="shield" size={14} />
+                  Documentos revisados
                 </span>
               )}
               {/* Title */}
@@ -269,6 +281,18 @@ export default async function PropertyDetailPage({
               </section>
             )}
 
+            {property.documents_reviewed && (
+              <section className="flex gap-4 p-5 bg-white border border-brand-100 rounded-2xl">
+                <Icon name="shield" size={28} className="text-primary" />
+                <div>
+                  <h2 className="font-semibold text-text-primary">Documentos revisados</h2>
+                  <p className="mt-1 text-sm text-text-secondary">
+                    Vimos los documentos que presentó quien publica. Antes de pagar, confírmalos con un abogado y en el Registro de Títulos.
+                  </p>
+                </div>
+              </section>
+            )}
+
             {/* Location */}
             <section>
               <h2 className="font-serif text-2xl text-brand-950 mb-4">Ubicación</h2>
@@ -280,6 +304,13 @@ export default async function PropertyDetailPage({
                 <PropertyLocation latitude={property.latitude} longitude={property.longitude} />
               )}
             </section>
+
+            {property.operation_type === "sale" && (
+              <section>
+                <h2 className="font-serif text-2xl text-brand-950 mb-4">¿Cuánto pagarías al mes?</h2>
+                <LoanCalculator price={Number(property.price)} currency={property.currency} />
+              </section>
+            )}
           </div>
 
           {/* D. Sidebar — sticky agent card, 35% */}

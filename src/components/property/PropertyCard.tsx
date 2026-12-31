@@ -20,6 +20,7 @@ export default function PropertyCard({
   cover_image,
   property_type,
   is_direct,
+  documents_reviewed,
 }: PropertyListItem) {
   const typeLabel = PROPERTY_TYPE_LABELS[property_type];
   const operationLabel = operation_type === "sale" ? "venta" : "alquiler";
@@ -70,6 +71,13 @@ export default function PropertyCard({
         {is_direct && (
           <span className="inline-block ml-1.5 text-xs font-medium px-2 py-0.5 rounded-full mb-2 bg-green-50 text-green-800">
             Trato directo
+          </span>
+        )}
+
+        {documents_reviewed && (
+          <span className="flex items-center gap-1 mb-2 text-xs font-medium text-brand-700">
+            <Icon name="shield" size={14} />
+            Documentos revisados
           </span>
         )}
 

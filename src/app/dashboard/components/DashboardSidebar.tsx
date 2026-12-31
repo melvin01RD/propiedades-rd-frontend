@@ -64,6 +64,12 @@ const NAV_ITEMS = [
   },
 ] as const;
 
+/** Un administrador no publica: solo modera */
+const ADMIN_NAV_ITEMS = [
+  { href: "/admin", label: "Reportes", exact: true, icon: <Icon name="flag" /> },
+  { href: "/admin/anuncios", label: "Anuncios", exact: false, icon: NAV_ITEMS[1].icon },
+] as const;
+
 const BOTTOM_NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: NAV_ITEMS[0].icon },
   { href: "/dashboard/propiedades", label: "Propiedades", icon: NAV_ITEMS[1].icon },
@@ -173,7 +179,7 @@ function SidebarContent({ user, pathname, onNavClick }: SidebarContentProps) {
 
       {/* Navigation */}
       <nav className="flex-1 px-3 py-4 space-y-1">
-        {NAV_ITEMS.map((item) => (
+        {(user?.role === "admin" ? ADMIN_NAV_ITEMS : NAV_ITEMS).map((item) => (
           <NavLink
             key={item.href}
             href={item.href}
@@ -287,7 +293,7 @@ export default function DashboardSidebar({ user }: DashboardSidebarProps) {
 
       {/* ── Mobile: bottom navigation ── */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-brand-100 flex">
-        {BOTTOM_NAV_ITEMS.map((item) => {
+        {(user?.role === "admin" ? ADMIN_NAV_ITEMS : BOTTOM_NAV_ITEMS).map((item) => {
           const isActive = pathname === item.href;
           return (
             <Link

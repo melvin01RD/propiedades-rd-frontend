@@ -43,6 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: SITE_URL },
     { url: `${SITE_URL}/propiedades` },
+    { url: `${SITE_URL}/calculadora` },
     ...zones.map((path) => ({ url: SITE_URL + path })),
     ...data.agents.map((id) => ({ url: `${SITE_URL}/agente/${id}` })),
     ...data.properties.map(({ id, updated_at }) => ({ url: `${SITE_URL}/propiedad/${id}`, lastModified: updated_at })),

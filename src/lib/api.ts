@@ -169,6 +169,7 @@ export interface PropertyListItem {
   is_direct: boolean;
   /** Primera vez que se publicó; null en borradores */
   published_at: string | null;
+  documents_reviewed: boolean;
   cover_image: string | null;
 }
 
@@ -202,6 +203,7 @@ export interface PropertyResponse {
   status: PropertyStatus;
   is_featured: boolean;
   published_at: string | null;
+  documents_reviewed: boolean;
   images: PropertyImageEmbed[];
   amenities: AmenityResponse[];
 }
@@ -220,6 +222,8 @@ export interface PropertyDetailResponse extends PropertyResponse {
   contact: PropertyContact | null;
   /** true si el usuario de la sesión puede editarla */
   can_edit: boolean;
+  /** Suspendida por un administrador. Solo lo recibe quien puede editarla. */
+  suspension_reason: string | null;
 }
 
 export interface PropertyPageResponse {
@@ -256,6 +260,7 @@ export interface PropertyMapResponse {
 export interface MyPropertyListItem extends PropertyListItem {
   status: PropertyStatus;
   created_at: string;
+  suspension_reason: string | null;
 }
 
 export interface MyPropertyPageResponse extends Omit<PropertyPageResponse, "items"> {
@@ -360,6 +365,49 @@ export interface ReportCreate {
   reason: ReportReason;
   /** Obligatorio con "other" */
   details?: string | null;
+}
+
+// Administración
+export type ReportStatus = "open" | "resolved" | "dismissed";
+
+export interface Paged<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pages: number;
+}
+
+export interface AdminProperty {
+  id: string;
+  title: string;
+  status: PropertyStatus;
+  price: string;
+  currency: Currency;
+  operation_type: OperationType;
+  is_featured: boolean;
+  documents_reviewed: boolean;
+  suspension_reason: string | null;
+  publisher_name: string;
+  publisher_phone: string | null;
+  publisher_email: string;
+  open_reports: number;
+  created_at: string;
+}
+
+export interface AdminPropertyUpdate {
+  is_featured?: boolean;
+  documents_reviewed?: boolean;
+  /** Con motivo se suspende; null levanta la suspensión */
+  suspension_reason?: string | null;
+}
+
+export interface AdminReport {
+  id: string;
+  reason: ReportReason;
+  details: string | null;
+  status: ReportStatus;
+  created_at: string;
+  property: AdminProperty;
 }
 
 // Favoritos

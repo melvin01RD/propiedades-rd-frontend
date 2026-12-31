@@ -8,6 +8,7 @@ const COLUMNS = [
       { label: "Todas las propiedades", href: "/propiedades" },
       { label: "Comprar por zona", href: "/comprar" },
       { label: "Alquilar por zona", href: "/alquilar" },
+      { label: "Calculadora de préstamo", href: "/calculadora" },
     ],
   },
   {

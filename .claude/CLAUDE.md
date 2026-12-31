@@ -67,6 +67,14 @@ POST   /alerts
 PUT    /alerts/{id}
 DELETE /alerts/{id}
 POST   /alerts/unsubscribe
+POST   /properties/{id}/reports
+GET    /properties/zones
+GET    /properties/sitemap
+GET    /agents/{id}               (página pública)
+GET    /admin/properties          (solo admin, igual que las tres siguientes)
+PUT    /admin/properties/{id}
+GET    /admin/reports
+PUT    /admin/reports/{id}
 ```
 
 ---
@@ -199,7 +207,6 @@ No asumir que existen endpoints para:
 - Estimador de precios (analytics)
 - Heatmaps de inversión por zona
 - Scrapers de datos de mercado
-- Panel administrativo
 
 ---
 

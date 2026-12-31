@@ -98,7 +98,7 @@ export default function PropertyTable({ items }: PropertyTableProps) {
             {items.map((property) => {
               const isActive = property.status === "active";
               const canToggle =
-                property.status !== "sold" && property.status !== "rented";
+                property.status !== "sold" && property.status !== "rented" && !property.suspension_reason;
 
               return (
                 <tr
@@ -128,9 +128,9 @@ export default function PropertyTable({ items }: PropertyTableProps) {
                   {/* Estado */}
                   <td className="py-3.5 px-4">
                     <span
-                      className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_CLASS[property.status]}`}
+                      className={`inline-block text-xs font-semibold px-2.5 py-1 rounded-full ${property.suspension_reason ? "bg-red-700 text-white" : STATUS_CLASS[property.status]}`}
                     >
-                      {STATUS_LABELS[property.status]}
+                      {property.suspension_reason ? "Suspendida" : STATUS_LABELS[property.status]}
                     </span>
                   </td>
 
