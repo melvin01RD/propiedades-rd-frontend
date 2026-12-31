@@ -1,8 +1,8 @@
 "use client";
 
-import { useFormState } from "react-dom";
 import { loginAction } from "@/services/auth";
 import AuthField from "./AuthField";
+import { useFormAction } from "@/hooks/useFormAction";
 import FormError from "./FormError";
 import SubmitButton from "./SubmitButton";
 
@@ -11,9 +11,9 @@ interface LoginFormProps {
 }
 
 export default function LoginForm({ redirectTo }: LoginFormProps) {
-  const [state, action] = useFormState(loginAction, {});
+  const { state, pending, formProps } = useFormAction(loginAction, {});
   return (
-    <form action={action} className="space-y-4">
+    <form {...formProps} className="space-y-4">
       <FormError message={state.error} />
       <input type="hidden" name="redirect" value={redirectTo} />
       <AuthField
@@ -29,7 +29,7 @@ export default function LoginForm({ redirectTo }: LoginFormProps) {
         type="password"
         autoComplete="current-password"
       />
-      <SubmitButton label="Iniciar sesión" pendingLabel="Entrando…" />
+      <SubmitButton pending={pending} label="Iniciar sesión" pendingLabel="Entrando…" />
     </form>
   );
 }

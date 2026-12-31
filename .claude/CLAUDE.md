@@ -15,7 +15,7 @@ en FastAPI con autenticación JWT propia.
 
 | Capa | Tecnología |
 |---|---|
-| Framework | Next.js 14+ (App Router) |
+| Framework | Next.js 16 (App Router) |
 | Lenguaje | TypeScript |
 | Estilos | Tailwind CSS |
 | Componentes UI | shadcn/ui |
@@ -144,7 +144,7 @@ const res = await fetch("http://localhost:8000/properties")
 
 ### Rutas protegidas
 
-Las páginas que requieren autenticación usan middleware de Next.js (`middleware.ts`).
+Las páginas que requieren autenticación usan el proxy de Next.js (antes middleware) (`proxy.ts`).
 No implementar guards a nivel de componente.
 
 ### Manejo de errores HTTP

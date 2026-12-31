@@ -9,11 +9,11 @@ import { findProperty } from "@/services/properties";
 export const metadata: Metadata = { title: "Editar propiedad | PropiedadesRD" };
 
 interface EditPropertyPageProps {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export default async function EditPropertyPage({ params }: EditPropertyPageProps) {
-  const property = await findProperty(params.id);
+  const property = await findProperty((await params).id);
   if (!property?.can_edit) notFound();
 
   const [user, provinces, sectors, amenities] = await Promise.all([

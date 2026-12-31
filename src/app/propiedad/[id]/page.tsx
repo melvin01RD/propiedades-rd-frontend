@@ -21,9 +21,9 @@ function formatPrice(price: string, currency: "DOP" | "USD"): string {
 export async function generateMetadata({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }): Promise<Metadata> {
-  const { data } = await getProperty(params.id);
+  const { data } = await getProperty((await params).id);
   return {
     title: data ? `${data.title} | PropiedadesRD` : "Propiedad | PropiedadesRD",
     description: data?.description?.slice(0, 160) ?? undefined,
@@ -35,9 +35,10 @@ export async function generateMetadata({
 export default async function PropertyDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const property = await findProperty(params.id);
+  const { id } = await params;
+  const property = await findProperty(id);
 
   if (!property) {
     notFound();
@@ -49,7 +50,7 @@ export default async function PropertyDetailPage({
   });
 
   const similar = (similarData?.items ?? [])
-    .filter((p) => p.id !== params.id)
+    .filter((p) => p.id !== id)
     .slice(0, 4);
 
   // Group amenities by category

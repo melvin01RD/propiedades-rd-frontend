@@ -13,11 +13,11 @@ import { getProperties } from "@/services/properties";
 export const metadata: Metadata = { title: "Propiedades | PropiedadesRD" };
 
 interface PropertiesPageProps {
-  searchParams: RawSearchParams;
+  searchParams: Promise<RawSearchParams>;
 }
 
 export default async function PropertiesPage({ searchParams }: PropertiesPageProps) {
-  const filters = parseFilters(searchParams);
+  const filters = parseFilters(await searchParams);
   const [{ data, error }, provinces, sectors, amenities] = await Promise.all([
     getProperties(filters),
     getProvinces(),

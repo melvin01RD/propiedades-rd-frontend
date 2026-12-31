@@ -7,10 +7,11 @@ import KPICard from "./components/KPICard";
 import PropertyTable from "./components/PropertyTable";
 
 interface DashboardPageProps {
-  searchParams: { perfil?: string };
+  searchParams: Promise<{ perfil?: string }>;
 }
 
 export default async function DashboardPage({ searchParams }: DashboardPageProps) {
+  const { perfil } = await searchParams;
   // Parallel fetch: user data + property listing
   const [user, propertiesResult] = await Promise.all([
     getCurrentUser(),
@@ -45,7 +46,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       }
       action={<NewPropertyLink />}
     >
-      {searchParams.perfil === "pendiente" && (
+      {perfil === "pendiente" && (
         <p
           role="alert"
           className="bg-amber-50 border border-amber-200 text-amber-900 text-sm rounded-xl px-4 py-3"

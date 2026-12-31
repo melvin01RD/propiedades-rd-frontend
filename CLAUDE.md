@@ -15,7 +15,7 @@ en FastAPI con autenticación JWT propia.
 
 | Capa | Tecnología |
 |---|---|
-| Framework | Next.js 14+ (App Router) |
+| Framework | Next.js 16 (App Router) |
 | Lenguaje | TypeScript |
 | Estilos | Tailwind CSS |
 | Componentes UI | shadcn/ui |
@@ -91,7 +91,7 @@ src/
 - Hooks: camelCase con prefijo use → useProperties.ts
 - Servicios: camelCase → properties.ts
 - services/ es la ÚNICA capa que llama al backend
-- Rutas protegidas usan middleware.ts, no guards en componentes
+- Rutas protegidas usan proxy.ts, no guards en componentes
 - Errores HTTP se manejan en lib/api.ts
 
 ## Variables de entorno

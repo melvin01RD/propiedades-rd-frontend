@@ -8,9 +8,10 @@ const NAV_LINKS = [
   { href: "/propiedades?operation_type=rent", label: "En alquiler" },
 ];
 
-export default function Navbar() {
+export default async function Navbar() {
   // Solo decide qué botón mostrar; el acceso lo controla el middleware
-  const hasSession = cookies().has(ACCESS_COOKIE) || cookies().has(REFRESH_COOKIE);
+  const store = await cookies();
+  const hasSession = store.has(ACCESS_COOKIE) || store.has(REFRESH_COOKIE);
 
   return (
     <header className="bg-white border-b border-brand-100 sticky top-0 z-50">

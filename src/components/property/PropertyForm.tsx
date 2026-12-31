@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useFormState, useFormStatus } from "react-dom";
 import { getSectorsAction, savePropertyAction } from "@/actions/properties";
+import { useFormAction } from "@/hooks/useFormAction";
 import FormError from "@/components/auth/FormError";
 import FormField, { CONTROL_CLASS } from "@/components/ui/FormField";
 import { AMENITY_CATEGORY_LABELS, OPERATION_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/labels";
@@ -39,8 +39,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function Buttons({ published }: { published: boolean }) {
-  const { pending } = useFormStatus();
+function Buttons({ published, pending }: { published: boolean; pending: boolean }) {
   return (
     <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
       <button
@@ -77,7 +76,7 @@ export default function PropertyForm({
   initialSectors = [],
   property,
 }: PropertyFormProps) {
-  const [state, action] = useFormState(savePropertyAction, {});
+  const { state, pending, formProps } = useFormAction(savePropertyAction, {});
   const [sectors, setSectors] = useState(initialSectors);
   const [sectorId, setSectorId] = useState(String(property?.sector?.id ?? ""));
   const [hasProvince, setHasProvince] = useState(property !== undefined);
@@ -120,7 +119,7 @@ export default function PropertyForm({
   const published = property !== undefined && property.status !== "draft" && property.status !== "inactive";
 
   return (
-    <form ref={formRef} action={action} className="max-w-3xl flex flex-col gap-6">
+    <form ref={formRef} {...formProps} className="max-w-3xl flex flex-col gap-6">
       {property && <input type="hidden" name="property_id" value={property.id} />}
       <FormError message={state.error} />
 
@@ -225,7 +224,7 @@ export default function PropertyForm({
         </Section>
       )}
 
-      <Buttons published={published} />
+      <Buttons published={published} pending={pending} />
     </form>
   );
 }
