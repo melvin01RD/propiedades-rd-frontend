@@ -1,20 +1,36 @@
 import Link from "next/link";
 import PropertyCard from "@/components/property/PropertyCard";
-import { getProperties } from "@/services/properties";
+import ZoneLinks from "@/components/zones/ZoneLinks";
+import type { OperationType, PropertyType, ZoneCount } from "@/lib/api";
+import { TYPE_PLURALS, countIn, linksFor } from "@/lib/zonePages";
+import type { ZoneLink } from "@/lib/zonePages";
+import { getProvinces } from "@/services/catalogs";
+import { getProperties, getZones } from "@/services/properties";
 
 const quickSearches = [
   { label: "Apartamentos en venta", href: "/propiedades?property_type=apartment&operation_type=sale" },
   { label: "Casas en venta", href: "/propiedades?property_type=house&operation_type=sale" },
   { label: "Apartamentos en alquiler", href: "/propiedades?property_type=apartment&operation_type=rent" },
+  { label: "Terrenos", href: "/propiedades?property_type=land" },
   { label: "Villas", href: "/propiedades?property_type=villa" },
 ];
 
+const types = (zones: ZoneCount[]): ZoneLink[] =>
+  (Object.keys(TYPE_PLURALS) as PropertyType[])
+    .map((type) => ({ label: TYPE_PLURALS[type], href: `/propiedades?property_type=${type}`, count: countIn(zones, { type }) }))
+    .filter((link) => link.count > 0)
+    .sort((a, b) => b.count - a.count);
+
 export default async function HomePage() {
-  const [{ data: featuredData }, { data: allData }] = await Promise.all([
+  const [{ data: featuredData }, { data: zones }, { data: provinces }] = await Promise.all([
     getProperties({ is_featured: true, limit: 6 }),
-    getProperties({ limit: 1 }),
+    getZones(),
+    getProvinces(),
   ]);
-  const total = allData?.total ?? 0;
+  const counts = zones ?? [];
+  const total = countIn(counts, {});
+  const byProvince = (operation: OperationType) =>
+    linksFor(provinces ?? [], counts, (province) => ({ operation, province }), (p) => p.name).slice(0, 12);
   const featured = featuredData?.items ?? [];
 
   return (
@@ -138,6 +154,14 @@ export default async function HomePage() {
             </Link>
           </div>
         </section>
+      )}
+
+      {total > 0 && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-16 pt-4 space-y-8">
+          <ZoneLinks title="Comprar por provincia" links={byProvince("sale")} />
+          <ZoneLinks title="Alquilar por provincia" links={byProvince("rent")} />
+          <ZoneLinks title="Por tipo" links={types(counts)} />
+        </div>
       )}
     </div>
   );

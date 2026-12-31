@@ -5,6 +5,8 @@ interface FormFieldProps {
   required?: boolean;
   hint?: string;
   error?: string;
+  /** Algo que revisar, pero que no impide guardar */
+  warning?: string | null;
   className?: string;
   children: React.ReactNode;
 }
@@ -18,6 +20,7 @@ export default function FormField({
   required = false,
   hint,
   error,
+  warning,
   className = "",
   children,
 }: FormFieldProps) {
@@ -28,12 +31,12 @@ export default function FormField({
         {!required && <span className="font-normal text-text-secondary"> (opcional)</span>}
       </label>
       {children}
-      {(error || hint) && (
+      {(error || warning || hint) && (
         <p
           id={`${id}-note`}
-          className={`mt-1 text-xs ${error ? "text-red-700" : "text-text-secondary"}`}
+          className={`mt-1 text-xs ${error ? "text-red-700" : warning ? "text-amber-800 font-medium" : "text-text-secondary"}`}
         >
-          {error ?? hint}
+          {error ?? warning ?? hint}
         </p>
       )}
     </div>

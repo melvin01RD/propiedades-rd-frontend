@@ -102,7 +102,7 @@ export default async function PropertiesPage({ searchParams }: PropertiesPagePro
         ) : (
           <>
             <PropertyGrid properties={data?.items ?? []} />
-            <Pagination filters={filters} page={data?.page ?? 1} pages={data?.pages ?? 1} />
+            <Pagination hrefFor={(n) => searchHref(filters, { page: n })} page={data?.page ?? 1} pages={data?.pages ?? 1} />
           </>
         )}
       </ResultsView>

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { updateProperty } from "@/services/properties";
 import type { PropertyStatus } from "@/lib/api";
 
@@ -12,6 +13,7 @@ export async function togglePropertyStatusAction(
   const newStatus: PropertyStatus =
     currentStatus === "active" ? "inactive" : "active";
 
-  await updateProperty(propertyId, { status: newStatus });
+  const { error } = await updateProperty(propertyId, { status: newStatus });
+  if (error) redirect(`/dashboard/propiedades?error=${error.status === 409 ? "whatsapp" : "estado"}`);
   revalidatePath("/", "layout");
 }

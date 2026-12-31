@@ -25,7 +25,11 @@ export default async function PhotosPage({ params, searchParams }: PhotosPagePro
       <div className="max-w-4xl space-y-6">
         {error && (
           <p role="alert" className="px-4 py-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl">
-            No se pudo publicar la propiedad. Intenta de nuevo en unos segundos.
+            {error === "whatsapp" ? (
+              <>Para publicar necesitas agregar tu WhatsApp. <Link href="/perfil" className="font-medium underline">Agregar WhatsApp</Link></>
+            ) : (
+              "No se pudo publicar la propiedad. Intenta de nuevo en unos segundos."
+            )}
           </p>
         )}
 

@@ -33,7 +33,7 @@ export default function DashboardShell({
           {action}
         </header>
         <main className="flex-1 px-4 sm:px-6 py-6 space-y-6 pb-24 lg:pb-6">
-          {user && !user.email_verified && <VerifyEmailNotice email={user.email} />}
+          {user && !user.email_verified && user.role !== "admin" && <VerifyEmailNotice email={user.email} />}
           {children}
         </main>
       </div>

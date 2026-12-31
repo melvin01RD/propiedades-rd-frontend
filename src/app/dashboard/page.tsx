@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/services/auth";
 import { getMyProperties } from "@/services/properties";
 import DashboardShell from "@/components/dashboard/DashboardShell";
@@ -17,6 +18,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     getCurrentUser(),
     getMyProperties(),
   ]);
+
+  if (user?.role === "admin") redirect("/admin");
 
   const propertyData = propertiesResult.data;
   const items = propertyData?.items ?? [];

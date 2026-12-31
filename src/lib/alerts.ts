@@ -6,8 +6,8 @@ import { OPERATION_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/labels";
 export const ALERT_NAME_MAX = 100;
 
 export function toAlertFilters(filters: PropertyFilters): AlertFilters {
-  const { order_by, page, limit, is_featured, parking_spots_min, ...search } = filters;
-  void [order_by, page, limit, is_featured, parking_spots_min];
+  const { order_by, page, limit, is_featured, parking_spots_min, agent_id, ...search } = filters;
+  void [order_by, page, limit, is_featured, parking_spots_min, agent_id];
   return search;
 }
 
@@ -42,6 +42,9 @@ export function describeSearch(filters: AlertFilters, { province, sector, amenit
     filters.bedrooms_min && `${filters.bedrooms_min}+ hab.`,
     filters.bathrooms_min && `${filters.bathrooms_min}+ baños`,
     range(area(filters.area_min), area(filters.area_max)),
+    filters.furnished && "amueblado",
+    filters.maintenance_included && "mantenimiento incluido",
+    filters.direct && "trato directo",
     ...amenities,
   ];
   return parts.filter(Boolean).join(", ");

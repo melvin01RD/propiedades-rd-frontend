@@ -73,7 +73,9 @@ interface BackendErrorBody {
 
 export type UserRole = "agent" | "owner" | "admin";
 export type OperationType = "sale" | "rent";
-export type PropertyType = "house" | "apartment" | "commercial" | "villa";
+export type PropertyType =
+  | "apartment" | "house" | "villa" | "penthouse" | "townhouse" | "room"
+  | "land" | "farm" | "commercial" | "office" | "warehouse" | "building";
 export type PropertyStatus = "draft" | "active" | "inactive" | "sold" | "rented";
 export type Currency = "DOP" | "USD";
 export type AmenityCategory = "security" | "recreation" | "services" | "exterior";
@@ -163,6 +165,11 @@ export interface PropertyListItem {
   province: ProvinceResponse;
   sector: SectorResponse | null;
   is_featured: boolean;
+  /** La publica su propietario, sin agente */
+  is_direct: boolean;
+  /** Primera vez que se publicó; null en borradores */
+  published_at: string | null;
+  documents_reviewed: boolean;
   cover_image: string | null;
 }
 
@@ -180,6 +187,12 @@ export interface PropertyResponse {
   area_m2: string | null;
   floors: number | null;
   year_built: number | null;
+  /** null: sin especificar */
+  furnished: boolean | null;
+  maintenance_included: boolean;
+  maintenance_fee: string | null;
+  maintenance_currency: Currency;
+  is_direct: boolean;
   country: string;
   city: string;
   address: string | null;
@@ -189,6 +202,8 @@ export interface PropertyResponse {
   sector: SectorResponse | null;
   status: PropertyStatus;
   is_featured: boolean;
+  published_at: string | null;
+  documents_reviewed: boolean;
   images: PropertyImageEmbed[];
   amenities: AmenityResponse[];
 }
@@ -198,6 +213,8 @@ export interface PropertyContact {
   role: "agent" | "owner";
   phone: string | null;
   agency_name: string | null;
+  /** Solo los agentes tienen página pública: /agente/{id} */
+  agent_id: string | null;
 }
 
 /** GET /properties/{id} */
@@ -205,6 +222,8 @@ export interface PropertyDetailResponse extends PropertyResponse {
   contact: PropertyContact | null;
   /** true si el usuario de la sesión puede editarla */
   can_edit: boolean;
+  /** Suspendida por un administrador. Solo lo recibe quien puede editarla. */
+  suspension_reason: string | null;
 }
 
 export interface PropertyPageResponse {
@@ -241,6 +260,7 @@ export interface PropertyMapResponse {
 export interface MyPropertyListItem extends PropertyListItem {
   status: PropertyStatus;
   created_at: string;
+  suspension_reason: string | null;
 }
 
 export interface MyPropertyPageResponse extends Omit<PropertyPageResponse, "items"> {
@@ -262,6 +282,11 @@ export interface PropertyCreate {
   area_m2?: number | null;
   floors?: number | null;
   year_built?: number | null;
+  furnished?: boolean | null;
+  /** Incluido o con monto, no los dos */
+  maintenance_included?: boolean;
+  maintenance_fee?: number | null;
+  maintenance_currency?: Currency;
   province_id: number;
   sector_id?: number | null;
   city: string;
@@ -296,11 +321,93 @@ export interface PropertyFilters {
   area_min?: number;
   area_max?: number;
   is_featured?: boolean;
+  agent_id?: string;
+  furnished?: boolean;
+  maintenance_included?: boolean;
+  /** Solo las que publica su propietario */
+  direct?: boolean;
   page?: number;
   limit?: number;
   order_by?: string;
   /** Debe tenerlas todas */
   amenity_slugs?: string[];
+}
+
+/** GET /properties/zones: anuncios activos de cada combinación */
+export interface ZoneCount {
+  province_id: number;
+  /** null: no indicaron sector */
+  sector_id: number | null;
+  property_type: PropertyType;
+  operation_type: OperationType;
+  count: number;
+}
+
+export interface SitemapData {
+  properties: { id: string; updated_at: string }[];
+  agents: string[];
+}
+
+export interface PublicAgent {
+  id: string;
+  name: string;
+  agency_name: string | null;
+  license_number: string | null;
+  bio: string | null;
+  phone: string | null;
+  avatar_url: string | null;
+}
+
+// Reportes
+export type ReportReason = "duplicate" | "fake" | "wrong_info" | "unavailable" | "other";
+
+export interface ReportCreate {
+  reason: ReportReason;
+  /** Obligatorio con "other" */
+  details?: string | null;
+}
+
+// Administración
+export type ReportStatus = "open" | "resolved" | "dismissed";
+
+export interface Paged<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pages: number;
+}
+
+export interface AdminProperty {
+  id: string;
+  title: string;
+  status: PropertyStatus;
+  price: string;
+  currency: Currency;
+  operation_type: OperationType;
+  is_featured: boolean;
+  documents_reviewed: boolean;
+  suspension_reason: string | null;
+  publisher_name: string;
+  publisher_phone: string | null;
+  publisher_email: string;
+  open_reports: number;
+  created_at: string;
+}
+
+export interface AdminPropertyUpdate {
+  is_featured?: boolean;
+  documents_reviewed?: boolean;
+  /** Con motivo se suspende; null levanta la suspensión */
+  suspension_reason?: string | null;
+}
+
+export interface AdminReport {
+  id: string;
+  reason: ReportReason;
+  details: string | null;
+  status: ReportStatus;
+  created_at: string;
+  property: AdminProperty;
 }
 
 // Favoritos
@@ -316,7 +423,7 @@ export interface FavoriteResponse {
 /** Los filtros de búsqueda, sin orden ni página */
 export type AlertFilters = Omit<
   PropertyFilters,
-  "page" | "limit" | "order_by" | "is_featured" | "parking_spots_min"
+  "page" | "limit" | "order_by" | "is_featured" | "parking_spots_min" | "agent_id"
 >;
 
 export interface AlertResponse {

@@ -6,8 +6,9 @@ const COLUMNS = [
     title: "Explorar",
     links: [
       { label: "Todas las propiedades", href: "/propiedades" },
-      { label: "En venta", href: "/propiedades?operation_type=sale" },
-      { label: "En alquiler", href: "/propiedades?operation_type=rent" },
+      { label: "Comprar por zona", href: "/comprar" },
+      { label: "Alquilar por zona", href: "/alquilar" },
+      { label: "Calculadora de préstamo", href: "/calculadora" },
     ],
   },
   {

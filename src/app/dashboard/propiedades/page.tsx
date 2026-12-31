@@ -17,7 +17,7 @@ const SAVED_MESSAGES: Record<string, string> = {
 };
 
 interface MyPropertiesPageProps {
-  searchParams: Promise<{ estado?: string; page?: string; guardada?: string }>;
+  searchParams: Promise<{ estado?: string; page?: string; guardada?: string; error?: string }>;
 }
 
 function pageHref(status: PropertyStatus | undefined, page = 1): string {
@@ -29,7 +29,7 @@ function pageHref(status: PropertyStatus | undefined, page = 1): string {
 }
 
 export default async function MyPropertiesPage({ searchParams }: MyPropertiesPageProps) {
-  const { estado, guardada, page: rawPage } = await searchParams;
+  const { estado, guardada, error: failed, page: rawPage } = await searchParams;
   const status = estado && estado in STATUS_LABELS ? (estado as PropertyStatus) : undefined;
   const page = Math.max(1, Math.trunc(Number(rawPage)) || 1);
 
@@ -57,6 +57,16 @@ export default async function MyPropertiesPage({ searchParams }: MyPropertiesPag
       {guardada && SAVED_MESSAGES[guardada] && (
         <p role="status" className="bg-green-50 border border-green-200 text-green-800 text-sm rounded-xl px-4 py-3">
           {SAVED_MESSAGES[guardada]}
+        </p>
+      )}
+
+      {failed && (
+        <p role="alert" className="px-4 py-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl">
+          {failed === "whatsapp" ? (
+            <>Para publicar necesitas agregar tu WhatsApp. <Link href="/perfil" className="font-medium underline">Agregar WhatsApp</Link></>
+          ) : (
+            "No se pudo cambiar el estado. Intenta de nuevo en unos segundos."
+          )}
         </p>
       )}
 
